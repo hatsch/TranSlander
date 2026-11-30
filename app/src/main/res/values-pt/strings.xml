@@ -153,7 +153,7 @@
     <string name="audio_detected_action">Transcrever</string>
     <string name="action_load_local">Importar de pasta</string>
     <string name="action_select_folder">Selecionar pasta</string>
-    <string name="model_import_title">Carregar modelo de pasta</string>
-    <string name="model_import_instructions">Baixe os arquivos do modelo pelo link abaixo e coloque-os em uma pasta no seu dispositivo:\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nDepois selecione essa pasta.</string>
-    <string name="model_import_open_link">Abrir página de download</string>
+    <string name="model_import_title">Carregar modelo a partir de uma pasta</string>
+    <string name="model_import_instructions">Transfira os ficheiros do modelo através da ligação abaixo e coloque-os numa pasta no seu dispositivo:\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nEm seguida, selecione essa pasta.</string>
+    <string name="model_import_open_link">Abrir página de transferência</string>
 </resources>
