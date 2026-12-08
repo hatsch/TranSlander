@@ -34,12 +34,17 @@ class ModelManager(private val context: Context) {
             "tokens.txt" to "tokens.txt"
         )
 
-        // SHA256 checksums for integrity verification (from HuggingFace LFS pointer files)
-        // These are verified against the file content after download
+        // SHA256 checksums for integrity verification (from HuggingFace LFS pointer files).
+        // These are verified against the file content after download.
+        // Re-fetch via:
+        //   for f in encoder decoder joiner; do
+        //     curl -sL "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/raw/main/${f}.int8.onnx" \
+        //       | awk '/^oid sha256:/ {sub("sha256:","",$2); print $2}'
+        //   done
         private val FILE_CHECKSUMS = mapOf(
-            "encoder.int8.onnx" to "acfc2b4456377e15d04f0243af540b7fe7c992f8d898d751cf134c3a55fd2247",
-            "decoder.int8.onnx" to "179e50c43d1a9de79c8a24149a2f9bac6eb5981823f2a2ed88d655b24248db4e",
-            "joiner.int8.onnx" to "3164c13fc2821009440d20fcb5fdc78bff28b4db2f8d0f0b329101719c0948b3"
+            "encoder.int8.onnx" to "1afbe69c1ffdabee94755f42e4daf1d93549131a3da11356bda84fcef0f2c479",
+            "decoder.int8.onnx" to "0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5",
+            "joiner.int8.onnx"  to "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98"
             // tokens.txt is not LFS-tracked, verified by file existence only
         )
     }

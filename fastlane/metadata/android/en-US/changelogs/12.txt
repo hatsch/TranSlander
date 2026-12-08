@@ -1,0 +1,1 @@
+• Fix "file verification failed" during model download — HuggingFace re-uploaded the model files; update the hard-coded checksums to match.
