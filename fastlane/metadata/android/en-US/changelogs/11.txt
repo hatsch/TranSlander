@@ -1,0 +1,6 @@
+• Privacy: transcribed speech no longer written to release logs
+• Privacy: large model + personal correction rules excluded from Google Backup
+• Fix word-correction rules with non-ASCII characters (Köln, naïve, Straße)
+• Folder-monitoring auto-restarts after reboot on Android 14+
+• European Portuguese wording in model import dialog (thanks @jepharaujo)
+• Toolchain modernization: AGP 9.5, Kotlin 2.5, Gradle 9.9, compileSdk 37

@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-08
+
+### Fixed
+- Dictionary word boundary now uses Unicode `\b` via `(?U)` — correction rules containing non-ASCII letters (Köln, naïve, Straße, café) no longer silently fail to match.
+- European Portuguese wording in the model import dialog (ficheiros, numa, transferência, em seguida) — thanks @jepharaujo.
+
+### Changed
+- **Privacy**: transcribed speech is stripped from release logs. ProGuard now removes Log.v/d/i in release builds at the 9+ call sites that previously wrote transcription text to logcat.
+- **Backup**: the ~600 MB Parakeet model and personal `replacements.json` are excluded from Google Backup and device-to-device transfer via explicit `fullBackupContent` and `dataExtractionRules`.
+- **Boot restart**: AudioMonitorService (specialUse foreground service) now auto-restarts on Android 14+. Only the floating-mic microphone FGS still requires a notification tap after reboot.
+- **AudioMonitorService**: returns `START_NOT_STICKY`, guards against null-intent restarts, tighter path-traversal check.
+- **Toolchain**: AGP 8.7.2 → 9.5.3, Kotlin 2.0.21 → 2.5.0, Gradle 8.12.1 → 9.9.3, Compose BOM 2024.02 → 2026.12, `compileSdk` 35 → 37, `targetSdk` 35 → 37. Updated core-ktx, appcompat, activity-compose, lifecycle, DataStore, documentfile, coroutines.
+- Migrated Compose `ListItem` call sites to the Material3 1.5.0 trailing-content lambda.
+
+### Added
+- Scaffolding for a future "boost recognition" hotwords feature: `app/src/main/assets/bpe.vocab` plus `scripts/generate_bpe_vocab.py` and `scripts/parity_check_bpe_vocab.py`. The feature itself is not yet enabled — blocked on sherpa-onnx 2.0.4+ with the TDT modified-beam-search fix.
+
+### Removed
+- 26 unused `lang_*` strings (the in-app language dropdown was removed in an earlier release).
+- Dead `SettingsActivity.checkAndStartService()`.
+
 ## [1.2.4] - 2026-02-07
 
 ### Fixed
