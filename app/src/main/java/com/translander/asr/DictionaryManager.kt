@@ -86,10 +86,14 @@ class DictionaryManager(private val context: Context) {
     /** Rebuild cached compiled regex patterns when rules change */
     private fun rebuildCompiledRules(rules: List<ReplacementRule>) {
         compiledRules = rules.map { rule ->
+            // (?U) enables UNICODE_CHARACTER_CLASS so \b fires on Unicode word
+            // characters (ä, ö, ü, ï, …), not just ASCII. Without it, a rule like
+            // "naïve → naive" fails because \b spuriously fires between v and ï.
+            val base = "(?U)\\b${Regex.escape(rule.from)}\\b"
             val pattern = if (rule.caseSensitive) {
-                "\\b${Regex.escape(rule.from)}\\b".toRegex()
+                base.toRegex()
             } else {
-                "\\b${Regex.escape(rule.from)}\\b".toRegex(RegexOption.IGNORE_CASE)
+                base.toRegex(RegexOption.IGNORE_CASE)
             }
             CompiledRule(pattern, rule.to)
         }

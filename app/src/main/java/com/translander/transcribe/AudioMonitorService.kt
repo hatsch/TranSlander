@@ -1,6 +1,5 @@
 package com.translander.transcribe
 
-import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -32,8 +31,6 @@ class AudioMonitorService : Service() {
     companion object {
         const val ACTION_STOP = "at.webformat.translander.action.STOP_MONITOR"
 
-        const val NOTIFICATION_CHANNEL_ID = "audio_monitor"
-        const val SERVICE_NOTIFICATION_ID = 2001
         const val AUDIO_DETECTED_NOTIFICATION_ID = 2002
 
         @Volatile
@@ -65,19 +62,29 @@ class AudioMonitorService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
+        // System-initiated restart (sticky) delivers a null intent and may happen
+        // in the background on Android 14+, where starting a specialUse FGS from
+        // background would throw. Require an explicit start from the app.
+        if (intent == null) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        if (intent.action == ACTION_STOP) {
             stopSelf()
             return START_NOT_STICKY
         }
 
         try {
-            val notification = createServiceNotification()
+            val notification = TranslanderApp.instance.buildServiceNotification()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                startForeground(SERVICE_NOTIFICATION_ID, notification,
+                startForeground(TranslanderApp.NOTIFICATION_ID, notification,
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             } else {
-                startForeground(SERVICE_NOTIFICATION_ID, notification)
+                startForeground(TranslanderApp.NOTIFICATION_ID, notification)
             }
+            isRunning = true
+            TranslanderApp.instance.updateServiceNotification()
             // Dismiss any failure notification from previous boot attempt
             getSystemService(android.app.NotificationManager::class.java)
                 ?.cancel(TranslanderApp.SERVICE_ALERT_NOTIFICATION_ID)
@@ -100,10 +107,9 @@ class AudioMonitorService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        isRunning = true
         startMonitoring()
 
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -113,22 +119,12 @@ class AudioMonitorService : Service() {
         isRunning = false
         stopMonitoring()
         serviceScope.cancel()
+        TranslanderApp.instance.updateServiceNotification()
     }
 
     private fun createNotificationChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val notificationManager = getSystemService(NotificationManager::class.java)
-
-            // Service channel (min importance, nearly invisible)
-            val serviceChannel = NotificationChannel(
-                NOTIFICATION_CHANNEL_ID,
-                getString(R.string.monitor_channel_name),
-                NotificationManager.IMPORTANCE_MIN
-            ).apply {
-                description = getString(R.string.monitor_channel_description)
-                setShowBadge(false)
-            }
-            notificationManager.createNotificationChannel(serviceChannel)
 
             // Audio detected channel (default importance with sound)
             val audioDetectedChannel = NotificationChannel(
@@ -144,14 +140,6 @@ class AudioMonitorService : Service() {
 
     private fun showFailureNotification() {
         TranslanderApp.instance.serviceAlertNotification.show(R.string.service_start_folder_monitor)
-    }
-
-    private fun createServiceNotification(): Notification {
-        return NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_mic)
-            .setContentTitle(getString(R.string.monitor_notification_title))
-            .setPriority(NotificationCompat.PRIORITY_MIN)
-            .build()
     }
 
     private fun startMonitoring() {
@@ -185,8 +173,11 @@ class AudioMonitorService : Service() {
 
                 val file = File(directory, path)
 
-                // Path traversal protection: ensure file is within monitored directory
-                if (!file.canonicalPath.startsWith(canonicalDir)) {
+                // Path traversal protection: ensure file is within monitored directory.
+                // Append a separator so "/x/Downloads" does not match "/x/Downloads2/evil.mp3".
+                val canonicalFilePath = file.canonicalPath
+                if (canonicalFilePath != canonicalDir &&
+                    !canonicalFilePath.startsWith("$canonicalDir${File.separator}")) {
                     Log.w(TAG, "Path traversal attempt blocked: $path")
                     return
                 }
