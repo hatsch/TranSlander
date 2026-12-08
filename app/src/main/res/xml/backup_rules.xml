@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android < 12 (API < 31) full backup rules. -->
+<full-backup-content>
+    <!-- The 600 MB ONNX model exceeds the 25 MB auto-backup cap and must be re-downloaded on a new device anyway. -->
+    <exclude domain="file" path="parakeet-v3/" />
+    <!-- Personal word-correction rules may contain sensitive names/phrases. -->
+    <exclude domain="file" path="replacements.json" />
+</full-backup-content>

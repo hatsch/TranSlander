@@ -75,21 +75,37 @@ class BootReceiver : BroadcastReceiver() {
             return@coroutineScope
         }
 
-        if (BootCompatHelper.canStartFgsFromBoot) {
-            // Pre-Android 14: can start FGS directly
-            if (canStartFloatingMic) {
-                Log.i(TAG, "Starting FloatingMicService")
-                val serviceIntent = Intent(context, FloatingMicService::class.java)
-                context.startForegroundService(serviceIntent)
+        // FloatingMicService uses foregroundServiceType=microphone, which is
+        // blocked from BOOT_COMPLETED on Android 14+. Fall back to a notification.
+        val startedFloatingMic = canStartFloatingMic && BootCompatHelper.canStartMicrophoneFgsFromBoot
+        if (startedFloatingMic) {
+            Log.i(TAG, "Starting FloatingMicService")
+            try {
+                context.startForegroundService(Intent(context, FloatingMicService::class.java))
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to start FloatingMicService from boot", e)
             }
-            if (canStartAudioMonitor) {
-                Log.i(TAG, "Starting AudioMonitorService")
-                val serviceIntent = Intent(context, AudioMonitorService::class.java)
-                context.startForegroundService(serviceIntent)
+        }
+
+        // AudioMonitorService uses foregroundServiceType=specialUse, which is
+        // NOT in the FGS boot/background blocklist. Attempt the start and
+        // rely on the service's own catch for any future tightening.
+        val startedAudioMonitor = canStartAudioMonitor && BootCompatHelper.canStartSpecialUseFgsFromBoot
+        if (startedAudioMonitor) {
+            Log.i(TAG, "Starting AudioMonitorService")
+            try {
+                context.startForegroundService(Intent(context, AudioMonitorService::class.java))
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to start AudioMonitorService from boot", e)
             }
-        } else {
-            // Android 14+: show single unified notification
-            Log.i(TAG, "Android 14+: showing notification instead of starting services")
+        }
+
+        // If we couldn't start everything the user had enabled, show the
+        // "open the app to re-enable" notification once.
+        val needNotification = (canStartFloatingMic && !startedFloatingMic) ||
+                               (canStartAudioMonitor && !startedAudioMonitor)
+        if (needNotification) {
+            Log.i(TAG, "Showing boot-start notification for blocked services")
             app.serviceAlertNotification.show(R.string.service_start_services)
         }
     }

@@ -80,24 +80,17 @@ class TranscribeManager(private val context: Context) {
 
     /**
      * Start all enabled triggers based on settings.
-     * On Android 14+, skips auto-start at boot since dataSync FGS is blocked.
-     * BootReceiver handles showing the notification, so we just skip here.
-     * User must open app to start services (handled in SettingsActivity.onResume).
+     * specialUse FGS (AudioMonitorService) is not in the Android 14/15 boot
+     * blocklist, so it can be started directly. The service itself catches
+     * ForegroundServiceStartNotAllowedException if a future Android tightens this.
      */
     fun startEnabledTriggers() {
         scope.launch {
             val settings = TranslanderApp.instance.settingsRepository
             val monitorEnabled = settings.audioMonitorEnabled.first()
 
-            if (monitorEnabled) {
-                if (BootCompatHelper.canStartFgsFromBoot) {
-                    audioMonitorTrigger.start()
-                } else {
-                    // Android 14+: BootReceiver shows the notification,
-                    // so we just skip starting here. Services will be started
-                    // when user opens the app (SettingsActivity.onResume).
-                    Log.i(TAG, "Android 14+: skipping audio monitor start at boot")
-                }
+            if (monitorEnabled && BootCompatHelper.canStartSpecialUseFgsFromBoot) {
+                audioMonitorTrigger.start()
             }
         }
     }

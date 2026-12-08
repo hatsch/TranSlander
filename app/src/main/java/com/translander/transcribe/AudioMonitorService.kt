@@ -58,16 +58,19 @@ class AudioMonitorService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        // Delete orphaned audio_monitor channel (now using shared service channel)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            getSystemService(NotificationManager::class.java)
-                .deleteNotificationChannel("audio_monitor")
-        }
         createNotificationChannels()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
+        // System-initiated restart (sticky) delivers a null intent and may happen
+        // in the background on Android 14+, where starting a specialUse FGS from
+        // background would throw. Require an explicit start from the app.
+        if (intent == null) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        if (intent.action == ACTION_STOP) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -106,7 +109,7 @@ class AudioMonitorService : Service() {
         }
         startMonitoring()
 
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -170,8 +173,11 @@ class AudioMonitorService : Service() {
 
                 val file = File(directory, path)
 
-                // Path traversal protection: ensure file is within monitored directory
-                if (!file.canonicalPath.startsWith(canonicalDir)) {
+                // Path traversal protection: ensure file is within monitored directory.
+                // Append a separator so "/x/Downloads" does not match "/x/Downloads2/evil.mp3".
+                val canonicalFilePath = file.canonicalPath
+                if (canonicalFilePath != canonicalDir &&
+                    !canonicalFilePath.startsWith("$canonicalDir${File.separator}")) {
                     Log.w(TAG, "Path traversal attempt blocked: $path")
                     return
                 }

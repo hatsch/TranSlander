@@ -254,12 +254,6 @@ class SettingsActivity : ComponentActivity() {
         startActivity(intent)
     }
 
-    private fun checkAndStartService() {
-        if (hasMicPermission() && hasOverlayPermission()) {
-            startFloatingService()
-        }
-    }
-
     private fun startFloatingService() {
         val intent = Intent(this, FloatingMicService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -624,7 +618,6 @@ fun SettingsScreen(
                         val folderName = folder.substringAfterLast("/")
                         val isDefault = monitoredFolders.isEmpty()
                         ListItem(
-                            headlineContent = { Text(folderName) },
                             supportingContent = { Text(folder) },
                             leadingContent = {
                                 Icon(Icons.Default.Folder, contentDescription = null)
@@ -655,13 +648,12 @@ fun SettingsScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                            }
-                        )
+                            },
+                        ) { Text(folderName) }
                     }
 
                     // Add folder button
                     ListItem(
-                        headlineContent = { Text(stringResource(R.string.transcription_add_folder)) },
                         supportingContent = { Text(stringResource(R.string.transcription_add_folder_desc)) },
                         leadingContent = {
                             Icon(Icons.Default.Add, contentDescription = null)
@@ -682,17 +674,16 @@ fun SettingsScreen(
                                     }
                                 }
                             }
-                        }
-                    )
+                        },
+                    ) { Text(stringResource(R.string.transcription_add_folder)) }
                 }
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.transcription_share_open)) },
                     supportingContent = { Text(stringResource(R.string.transcription_share_open_desc)) },
-                    leadingContent = { Icon(Icons.Default.Share, contentDescription = null) }
-                )
+                    leadingContent = { Icon(Icons.Default.Share, contentDescription = null) },
+                ) { Text(stringResource(R.string.transcription_share_open)) }
             }
 
             // Word Corrections Section
@@ -710,14 +701,13 @@ fun SettingsScreen(
                 )
 
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.corrections_manage)) },
                     supportingContent = { Text(stringResource(R.string.corrections_count, replacementRules.size)) },
                     leadingContent = { Icon(Icons.Default.EditNote, contentDescription = null) },
                     trailingContent = {
                         Icon(Icons.Default.ChevronRight, contentDescription = stringResource(R.string.corrections_manage))
                     },
-                    modifier = Modifier.clickable { showDictionaryDialog = true }
-                )
+                    modifier = Modifier.clickable { showDictionaryDialog = true },
+                ) { Text(stringResource(R.string.corrections_manage)) }
             }
 
             // Dictionary Dialog
@@ -792,13 +782,14 @@ fun SwitchSettingItem(
     onCheckedChange: (Boolean) -> Unit
 ) {
     ListItem(
-        headlineContent = { Text(title, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)) },
         supportingContent = { Text(subtitle, color = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)) },
         leadingContent = { Icon(icon, contentDescription = null, tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)) },
         trailingContent = {
             Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
-        }
-    )
+        },
+    ) {
+        Text(title, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f))
+    }
 }
 
 @Composable
@@ -812,7 +803,6 @@ fun PermissionItem(
 ) {
     val actualClick = if (isGranted && onRevokeClick != null) onRevokeClick else onClick
     ListItem(
-        headlineContent = { Text(title) },
         supportingContent = { Text(subtitle) },
         leadingContent = {
             Icon(
@@ -828,8 +818,8 @@ fun PermissionItem(
                 Icon(Icons.Default.ChevronRight, stringResource(R.string.action_grant_permission), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
-        modifier = Modifier.clickable(onClick = actualClick)
-    )
+        modifier = Modifier.clickable(onClick = actualClick),
+    ) { Text(title) }
 }
 
 @Composable
@@ -847,7 +837,6 @@ fun ModelSettingItem(
 
     Column {
         ListItem(
-            headlineContent = { Text("Parakeet TDT v3") },
             supportingContent = {
                 when {
                     downloadState is ModelManager.DownloadState.NotStarted -> Text(stringResource(R.string.model_not_downloaded) + "\n" + stringResource(R.string.model_size))
@@ -909,8 +898,8 @@ fun ModelSettingItem(
                         }
                     }
                 }
-            }
-        )
+            },
+        ) { Text("Parakeet TDT v3") }
 
     }
 
@@ -966,11 +955,10 @@ fun ThemeSettingItem(
     val selectedThemeName = themes.find { it.first == selectedTheme }?.second ?: stringResource(R.string.setting_theme_system)
 
     ListItem(
-        headlineContent = { Text(stringResource(R.string.setting_theme)) },
         supportingContent = { Text(selectedThemeName) },
         leadingContent = { Icon(Icons.Default.Palette, contentDescription = null) },
-        modifier = Modifier.clickable { expanded = true }
-    )
+        modifier = Modifier.clickable { expanded = true },
+    ) { Text(stringResource(R.string.setting_theme)) }
 
     DropdownMenu(
         expanded = expanded,
@@ -1005,11 +993,10 @@ fun ButtonSizeSettingItem(
     val selectedSizeName = sizes.find { it.first == selectedSize }?.second ?: stringResource(R.string.floating_size_medium)
 
     ListItem(
-        headlineContent = { Text(stringResource(R.string.floating_button_size)) },
         supportingContent = { Text(selectedSizeName) },
         leadingContent = { Icon(Icons.Default.PhotoSizeSelectLarge, contentDescription = null) },
-        modifier = Modifier.clickable { expanded = true }
-    )
+        modifier = Modifier.clickable { expanded = true },
+    ) { Text(stringResource(R.string.floating_button_size)) }
 
     DropdownMenu(
         expanded = expanded,
@@ -1044,11 +1031,10 @@ fun AlertNotificationStyleSettingItem(
     val selectedStyleName = styles.find { it.first == selectedStyle }?.second ?: stringResource(R.string.notification_alert_normal)
 
     ListItem(
-        headlineContent = { Text(stringResource(R.string.notification_alert_style)) },
         supportingContent = { Text(selectedStyleName) },
         leadingContent = { Icon(Icons.Default.Notifications, contentDescription = null) },
-        modifier = Modifier.clickable { expanded = true }
-    )
+        modifier = Modifier.clickable { expanded = true },
+    ) { Text(stringResource(R.string.notification_alert_style)) }
 
     DropdownMenu(
         expanded = expanded,
@@ -1148,19 +1134,6 @@ fun DictionaryDialog(
                     ) {
                         rules.forEach { rule ->
                             ListItem(
-                                headlineContent = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(rule.from)
-                                        Icon(
-                                            Icons.AutoMirrored.Filled.ArrowForward,
-                                            contentDescription = null,
-                                            modifier = Modifier
-                                                .padding(horizontal = 8.dp)
-                                                .size(16.dp)
-                                        )
-                                        Text(rule.to)
-                                    }
-                                },
                                 trailingContent = {
                                     IconButton(onClick = { onRemoveRule(rule.from) }) {
                                         Icon(
@@ -1169,8 +1142,20 @@ fun DictionaryDialog(
                                             tint = MaterialTheme.colorScheme.error
                                         )
                                     }
+                                },
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(rule.from)
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .padding(horizontal = 8.dp)
+                                            .size(16.dp)
+                                    )
+                                    Text(rule.to)
                                 }
-                            )
+                            }
                         }
                     }
                 }

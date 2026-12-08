@@ -27,5 +27,6 @@ Thumbs.db
 *.log
 github-release.md
 
-# Local Claude instructions (not checked in)
+# Local Claude instructions and per-project settings (not checked in)
 CLAUDE.local.md
+.claude/

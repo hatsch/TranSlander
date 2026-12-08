@@ -35,13 +35,19 @@ import android.os.Build
  */
 object BootCompatHelper {
     /**
-     * Whether the app can start foreground services with restricted types
-     * (microphone, dataSync) from BOOT_COMPLETED receiver.
-     *
-     * Returns `true` for Android 8.0-13 (API 26-33) where FGS can start directly.
-     * Returns `false` for Android 14+ (API 34+) where a notification must be
-     * shown and the user must tap to start services.
+     * Whether a `microphone` FGS (FloatingMicService) can be started from
+     * BOOT_COMPLETED. Android 14 (API 34) added `microphone` to the FGS
+     * boot/background-start blocklist.
      */
-    val canStartFgsFromBoot: Boolean
+    val canStartMicrophoneFgsFromBoot: Boolean
         get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+
+    /**
+     * Whether a `specialUse` FGS (AudioMonitorService) can be started from
+     * BOOT_COMPLETED. `specialUse` is NOT in the Android 14/15 FGS boot
+     * blocklist, so we attempt the start; AudioMonitorService catches
+     * ForegroundServiceStartNotAllowedException and falls back to a
+     * user-visible notification if a future Android release tightens this.
+     */
+    const val canStartSpecialUseFgsFromBoot: Boolean = true
 }
