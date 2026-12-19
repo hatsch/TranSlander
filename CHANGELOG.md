@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **sherpa-onnx 1.12.23 → 2.0.4**, still on ONNX Runtime 1.17.1. 2.0.4's default runtime (1.28.2) decoded Parakeet about 65% slower in a benchmark, so the build pins the runtime the app already used. Includes the TDT `modified_beam_search` fix (needed for the planned hotwords feature). All four reference recordings (de, en, es, fr) transcribe correctly in the app; release APK grows from 22.6 MB to 25.3 MB.
+- `build-sherpa-onnx-aar.sh` refuses a cached `sherpa-onnx-src` checkout of another version instead of silently building old sources.
+
 ## [1.4.1] - 2026-12-19
 
 ### Fixed
