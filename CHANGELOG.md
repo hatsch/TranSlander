@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-19
+
+### Changed
+- **Floating mic comes back by itself after reboot and unlock.** When the accessibility service is enabled, the floating button is now an accessibility overlay owned by the accessibility service instead of a separate `microphone` foreground service. Android re-binds accessibility services on its own after every boot (once unlocked), after app updates and after crashes, so no notification tap, no overlay permission and no persistent notification are needed any more. The button is hidden while the device is locked and its size setting now applies live.
+- Without the accessibility service, the floating mic still runs in the old foreground service (overlay permission required). After a reboot this mode needs one tap on the "Tap to start" notification on Android 11+ (previously the service was started at boot on Android 11–13 but could not get microphone access).
+- Folder monitoring is also restarted after app updates (`MY_PACKAGE_REPLACED`) and when the accessibility service connects, not only on `BOOT_COMPLETED`.
+- The floating mic toggle can always be switched off, and the overlay permission row is only shown when it is actually needed.
+
+### Added
+- Accessibility disclosure dialog explains Android's "Allow restricted settings" step for sideloaded installs.
+- Settings → Accessibility Service → **Battery Optimization**: one-tap request to exempt the app from battery optimization, so background services survive reboot and standby on devices with aggressive battery management (new permission `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`).
+
+### Fixed
+- Opening the app shortly after a reboot silently switched the floating mic off (the check looked at whether the model was loaded in memory instead of present on disk), so the next reboot started nothing and showed no notification.
+- "Tap to start" notification: the invisible trampoline activity now stays in the foreground until the microphone foreground service has actually started, instead of finishing first.
+
 ## [1.3.1] - 2026-12-08
 
 ### Fixed

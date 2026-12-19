@@ -1,0 +1,5 @@
+• Floating mic comes back by itself after reboot, unlock and app updates when the accessibility service is enabled: no notification tap, no overlay permission, no persistent notification
+• Fix: opening the app right after a reboot silently switched the floating mic off
+• Fix: "Tap to start" notification now reliably starts the floating mic (mode without accessibility service)
+• Folder monitoring also restarts after app updates
+• New optional "Battery Optimization" setting

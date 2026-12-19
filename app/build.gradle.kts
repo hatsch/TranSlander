@@ -30,8 +30,8 @@ android {
         applicationId = "at.webformat.translander"
         minSdk = 26
         targetSdk = 37
-        versionCode = 12
-        versionName = "1.3.1"
+        versionCode = 13
+        versionName = "1.4.0"
 
         // Only include arm64-v8a for modern phones (~50% smaller APK)
         // Remove this filter if you need to support older 32-bit devices or emulators
