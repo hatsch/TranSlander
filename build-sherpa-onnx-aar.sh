@@ -8,6 +8,11 @@ set -euo pipefail
 #   ./build-sherpa-onnx-aar.sh /path/to/sherpa-onnx  # uses existing checkout
 
 SHERPA_ONNX_VERSION="2.0.4"
+# sherpa-onnx 2.0.4 defaults to ONNX Runtime 1.28.2. With the Parakeet int8
+# model, 1.28.2 decoded about 65% slower than 1.23.2 (x86_64 host benchmark,
+# identical transcripts). Stay on 1.17.1, the runtime the app shipped with
+# sherpa-onnx 1.12.23.
+ONNXRUNTIME_VERSION="1.17.1"
 REPO_ROOT="$(cd "$(dirname "$0")" && pwd)"
 AAR_OUTPUT="${REPO_ROOT}/app/libs/sherpa-onnx-${SHERPA_ONNX_VERSION}.aar"
 
@@ -53,6 +58,7 @@ echo "Building native libraries for arm64-v8a..."
 cd "$SHERPA_DIR"
 export SHERPA_ONNX_ENABLE_TTS=OFF
 export SHERPA_ONNX_ENABLE_SPEAKER_DIARIZATION=OFF
+export SHERPA_ONNX_ONNXRUNTIME_VERSION="$ONNXRUNTIME_VERSION"
 ./build-android-arm64-v8a.sh
 
 # Step 2: Copy .so files into AAR module

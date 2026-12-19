@@ -41,7 +41,7 @@ jobs:
       uses: actions/cache@v4
       with:
         path: app/libs/sherpa-onnx-*.aar
-        key: sherpa-onnx-aar-2.0.4-arm64-v8a
+        key: sherpa-onnx-aar-2.0.4-ort1.17.1-arm64-v8a
 
     - name: Build sherpa-onnx AAR from source
       if: steps.cache-aar.outputs.cache-hit != 'true'
@@ -97,7 +97,7 @@ jobs:
       uses: actions/cache@v4
       with:
         path: app/libs/sherpa-onnx-*.aar
-        key: sherpa-onnx-aar-2.0.4-arm64-v8a
+        key: sherpa-onnx-aar-2.0.4-ort1.17.1-arm64-v8a
 
     - name: Build sherpa-onnx AAR from source
       if: steps.cache-aar.outputs.cache-hit != 'true'
