@@ -71,17 +71,25 @@ Run `./build-sherpa-onnx-aar.sh` to build it. This location is outside the gradl
 so it survives `gradle clean` (required for F-Droid builds).
 
 ### NDK
-F-Droid build requires NDK. Currently using `27.0.12077973` (set in fdroiddata YAML `ndk:` field). Available locally:
+Must be **r27c (`27.2.12479018`)** everywhere: CI (`nttld/setup-ndk` r27c) and the fdroiddata YAML (`ndk: 27.2.12479018`, the revision form; a local `fdroid build` does not resolve `r27c`). A different NDK gives a different `libsherpa-onnx-jni.so` and breaks the reproducible build. Available locally:
 - `27.0.12077973`
+- `27.2.12479018`
 - `28.2.13676358`
 
-The NDK version must match between the fdroiddata YAML and the local SDK. `ANDROID_HOME` must be set for fdroid to find it.
+`ANDROID_HOME` must be set for fdroid to find it.
+
+### Reproducible Build (F-Droid)
+The fdroiddata recipe has `Binaries:` + `AllowedAPKSigningKeys:`: F-Droid rebuilds the tagged commit and only publishes if it matches the GitHub APK (apart from the signature). So:
+- The recipe's `build:` only calls `build-sherpa-onnx-aar.sh` (with `GRADLE=gradle`), so F-Droid and CI build sherpa-onnx the same way. Change build steps in the script, not in the recipe.
+- The script patches `-ffile-prefix-map` and `-Wl,--build-id=none` into sherpa's cmake call (the NDK toolchain ignores CFLAGS/LDFLAGS env vars) and pins `SOURCE_DATE_EPOCH=0`. If a sherpa-onnx upgrade changes that cmake line, the script stops with an error.
+- When the build flags change, bump the AAR cache key in `.github/workflows/android.yml`.
 
 ### Common Build Errors
 
 | Error | Cause | Fix |
 |-------|-------|-----|
 | `For input string: ""` | Stale Gradle daemon cache | `rm -rf ~/.gradle/daemon` |
+| `No hash for gradle version X` | Debian's fdroidserver ships an old `gradlew-fdroid` | Local tooling only; the F-Droid build server has a current one |
 | `No app metadata found` | Running `fdroid build` from wrong directory | Must run from fdroiddata root, not the app repo |
 | fdroid build skips silently | APK already exists in `unsigned/` | Remove existing APK and src tarball |
 | `Environment variable {env: serverwebroot}` | Missing fdroid config (warning, not fatal) | Ignore — only needed for `fdroid publish` |
