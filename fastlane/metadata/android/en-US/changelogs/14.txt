@@ -1,0 +1,2 @@
+• Fix model download failing with "File verification failed" (HuggingFace re-uploaded the model; downloads are now pinned to a fixed revision)
+• Fix floating button sometimes staying hidden after the screen turned on without a lock screen

@@ -23,8 +23,17 @@ class ModelManager(private val context: Context) {
         private const val TAG = "ModelManager"
         private const val MODEL_DIR_NAME = "parakeet-v3"
 
-        // Official k2-fsa sherpa-onnx model repo
-        private const val HF_BASE_URL = "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main"
+        // Official k2-fsa sherpa-onnx model repo, pinned to one revision.
+        // The repo's main branch gets re-uploaded from time to time (2026-11-07,
+        // 2026-12-14), which broke downloads twice because the checksums below no
+        // longer matched. Old revisions stay downloadable, so pinning keeps the
+        // files and their checksums in step. To move to a newer upload, update
+        // HF_REVISION and FILE_CHECKSUMS together:
+        //   curl -s https://huggingface.co/api/models/$HF_REPO/tree/<revision> \
+        //     | jq -r '.[] | select(.lfs) | "\(.path) \(.lfs.oid)"'
+        private const val HF_REPO = "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8"
+        private const val HF_REVISION = "ed5d745623472f97cfc2e6c2916ee248798fc5a8" // 2026-11-07
+        private const val HF_BASE_URL = "https://huggingface.co/$HF_REPO/resolve/$HF_REVISION"
 
         // Model files to download (remote name -> local name)
         private val MODEL_FILES = mapOf(
@@ -34,18 +43,30 @@ class ModelManager(private val context: Context) {
             "tokens.txt" to "tokens.txt"
         )
 
-        // SHA256 checksums for integrity verification (from HuggingFace LFS pointer files).
-        // These are verified against the file content after download.
-        // Re-fetch via:
-        //   for f in encoder decoder joiner; do
-        //     curl -sL "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/raw/main/${f}.int8.onnx" \
-        //       | awk '/^oid sha256:/ {sub("sha256:","",$2); print $2}'
-        //   done
+        // SHA-256 of the files at HF_REVISION, verified after download.
+        // tokens.txt is not LFS-tracked, verified by file existence only.
         private val FILE_CHECKSUMS = mapOf(
             "encoder.int8.onnx" to "1afbe69c1ffdabee94755f42e4daf1d93549131a3da11356bda84fcef0f2c479",
             "decoder.int8.onnx" to "0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5",
             "joiner.int8.onnx"  to "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98"
-            // tokens.txt is not LFS-tracked, verified by file existence only
+        )
+
+        // "Import from folder" accepts every published upload of each file, so a
+        // copy downloaded by hand from the repo's current main also imports.
+        private val IMPORT_CHECKSUMS: Map<String, Set<String>> = mapOf(
+            "encoder.int8.onnx" to setOf(
+                "1afbe69c1ffdabee94755f42e4daf1d93549131a3da11356bda84fcef0f2c479", // 2026-11-07
+                "269c3819b33395c9a85b68afa6378d76cb52ccb2f38cb9e657285c23e0a1ebe8", // 2026-12-14
+                "acfc2b4456377e15d04f0243af540b7fe7c992f8d898d751cf134c3a55fd2247", // 2025-08-16
+            ),
+            "decoder.int8.onnx" to setOf(
+                "0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5", // 2026-11-07, 2026-12-14
+                "179e50c43d1a9de79c8a24149a2f9bac6eb5981823f2a2ed88d655b24248db4e", // 2025-08-16
+            ),
+            "joiner.int8.onnx" to setOf(
+                "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98", // 2026-11-07, 2026-12-14
+                "3164c13fc2821009440d20fcb5fdc78bff28b4db2f8d0f0b329101719c0948b3", // 2025-08-16
+            ),
         )
     }
 
@@ -268,12 +289,12 @@ class ModelManager(private val context: Context) {
 
                     // Verify checksum for ONNX files
                     val remoteName = MODEL_FILES.entries.find { it.value == localName }?.key
-                    val expectedChecksum = remoteName?.let { FILE_CHECKSUMS[it] }
-                    if (expectedChecksum != null) {
+                    val acceptedChecksums = remoteName?.let { IMPORT_CHECKSUMS[it] }
+                    if (acceptedChecksums != null) {
                         val actualChecksum = calculateSha256(targetFile)
-                        if (actualChecksum != expectedChecksum) {
+                        if (actualChecksum !in acceptedChecksums) {
                             throw SecurityException(
-                                "Checksum mismatch for $localName: expected $expectedChecksum, got $actualChecksum"
+                                "Checksum mismatch for $localName: got $actualChecksum, expected one of $acceptedChecksums"
                             )
                         }
                         Log.i(TAG, "Checksum verified for $localName")
