@@ -54,7 +54,8 @@ export SHERPA_ONNX_ENABLE_SPEAKER_DIARIZATION=OFF
 # - build-id=none drops the build ID, which hashes in those paths
 # The NDK (legacy) toolchain file ignores CFLAGS/LDFLAGS from the environment
 # and sherpa's script has no hook for extra cmake args, so patch its cmake call.
-export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-0}"
+# fdroid build sets this to the commit date, CI leaves it unset: pin it
+export SOURCE_DATE_EPOCH=0
 export REPRO_CFLAGS="-ffile-prefix-map=${SHERPA_DIR}=. -ffile-prefix-map=${ANDROID_NDK}=/ndk"
 export REPRO_LDFLAGS="-Wl,--build-id=none"
 CMAKE_LINE='cmake -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" \'
