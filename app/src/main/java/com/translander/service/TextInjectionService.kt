@@ -11,6 +11,7 @@ import android.content.IntentFilter
 import android.provider.Settings
 import android.view.WindowManager
 import android.os.Build
+import android.os.PowerManager
 import android.os.Bundle
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
@@ -51,6 +52,7 @@ class TextInjectionService : AccessibilityService() {
     private var floatingMicJob: Job? = null
     private var hiddenForKeyguard = false
     private var screenReceiver: BroadcastReceiver? = null
+    private var unlockWatchJob: Job? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -126,11 +128,37 @@ class TextInjectionService : AccessibilityService() {
     /**
      * An accessibility overlay is drawn above the lock screen, unlike the old
      * application overlay. Keep the previous behaviour: no button while locked.
+     *
+     * The state is re-read from KeyguardManager every time instead of being
+     * derived from broadcasts. After a reboot the system binds this service only
+     * once the user has unlocked, i.e. after USER_PRESENT was already sent, so a
+     * broadcast-driven state would keep the button hidden until the next unlock.
+     *
+     * @param screenOff the screen just turned off: hide regardless of keyguard
+     *   state, so the button never flashes on the lock screen at wake-up.
      */
-    private fun updateFloatingMicVisibility(forceHidden: Boolean = false, forceShown: Boolean = false) {
-        val locked = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
-        hiddenForKeyguard = forceHidden || (!forceShown && locked)
-        floatingMic?.setHidden(hiddenForKeyguard)
+    private fun updateFloatingMicVisibility(screenOff: Boolean = false) {
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        val locked = screenOff || keyguard?.isKeyguardLocked == true
+        hiddenForKeyguard = locked
+        floatingMic?.setHidden(locked)
+
+        // Backstop while the screen is on and the device is locked: re-check until
+        // unlocked, in case an unlock event was missed or arrived out of order.
+        // Stops as soon as the device is unlocked or the screen turns off.
+        unlockWatchJob?.cancel()
+        unlockWatchJob = null
+        val screenOn = getSystemService(PowerManager::class.java)?.isInteractive != false
+        if (locked && !screenOff && screenOn && floatingMic != null) {
+            unlockWatchJob = serviceScope.launch {
+                while (keyguard?.isKeyguardLocked == true) {
+                    delay(UNLOCK_POLL_MS)
+                    // SCREEN_OFF cancels this job; this also stops it if that was missed
+                    if (getSystemService(PowerManager::class.java)?.isInteractive == false) return@launch
+                }
+                updateFloatingMicVisibility()
+            }
+        }
     }
 
     private fun registerScreenReceiver() {
@@ -138,8 +166,7 @@ class TextInjectionService : AccessibilityService() {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 when (intent.action) {
-                    Intent.ACTION_SCREEN_OFF -> updateFloatingMicVisibility(forceHidden = true)
-                    Intent.ACTION_USER_PRESENT -> updateFloatingMicVisibility(forceShown = true)
+                    Intent.ACTION_SCREEN_OFF -> updateFloatingMicVisibility(screenOff = true)
                     else -> updateFloatingMicVisibility()
                 }
             }
@@ -249,6 +276,7 @@ class TextInjectionService : AccessibilityService() {
 
     companion object {
         private const val TAG = "TextInjectionService"
+        private const val UNLOCK_POLL_MS = 500L
         @Volatile
         var instance: TextInjectionService? = null
             private set
@@ -310,6 +338,7 @@ class TextInjectionService : AccessibilityService() {
             try { unregisterReceiver(it) } catch (_: IllegalArgumentException) {}
         }
         screenReceiver = null
+        unlockWatchJob?.cancel()
         removeFloatingMic()
         recordingJob?.cancel()
         // Note: Not using mutex here since we're shutting down and coroutine scope is being cancelled
