@@ -11,7 +11,13 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /**
  * Decodes audio files (OPUS, AAC, OGG, M4A, MP3) to 16kHz mono PCM
@@ -93,8 +99,8 @@ class AudioDecoder(private val context: Context) {
             val mimeType = format.getString(MediaFormat.KEY_MIME)
                 ?: return@withContext DecodingState.Error("Unknown audio format")
 
-            val sourceSampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-            val channelCount = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            val trackSampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            val trackChannelCount = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
             val durationUs = format.getLong(MediaFormat.KEY_DURATION)
 
             // Create and configure decoder
@@ -113,6 +119,14 @@ class AudioDecoder(private val context: Context) {
             if (!isActive) {
                 return@withContext DecodingState.Error("Decoding cancelled")
             }
+
+            // The codec's output format is authoritative: HE-AAC (SBR) decodes
+            // to twice the sample rate in the container, mono may become stereo
+            val outputFormat = runCatching { codec.outputFormat }.getOrNull()
+            val sourceSampleRate = outputFormat?.takeIf { it.containsKey(MediaFormat.KEY_SAMPLE_RATE) }
+                ?.getInteger(MediaFormat.KEY_SAMPLE_RATE) ?: trackSampleRate
+            val channelCount = outputFormat?.takeIf { it.containsKey(MediaFormat.KEY_CHANNEL_COUNT) }
+                ?.getInteger(MediaFormat.KEY_CHANNEL_COUNT) ?: trackChannelCount
 
             // Convert to mono if stereo
             val monoData = if (channelCount > 1) {
@@ -247,30 +261,59 @@ class AudioDecoder(private val context: Context) {
     }
 
     /**
-     * Resample audio using linear interpolation.
+     * Band-limited resampling: windowed-sinc low-pass (Hann window, 6 zero
+     * crossings, cutoff 0.99 * Nyquist of the lower rate), the method
+     * sherpa-onnx / Kaldi use internally. Plain linear interpolation aliased
+     * high frequencies into the speech band and cost accuracy on 22-48 kHz
+     * voice messages (e.g. Spanish "qué" became "que").
+     *
+     * The rates are rational, so the filter taps repeat every [outUnit] output
+     * samples and are precomputed once per phase.
      */
     private fun resample(input: ShortArray, fromRate: Int, toRate: Int): ShortArray {
         if (input.isEmpty()) return input
 
-        val ratio = fromRate.toDouble() / toRate
-        val outputLength = (input.size / ratio).roundToInt()
-        val output = ShortArray(outputLength)
+        val g = gcd(fromRate, toRate)
+        val inUnit = fromRate / g
+        val outUnit = toRate / g
+        val cutoff = 0.99 * 0.5 * minOf(fromRate, toRate)
+        val numZeros = 6
+        val windowWidth = numZeros / (2.0 * cutoff)
 
-        for (i in 0 until outputLength) {
-            val srcPos = i * ratio
-            val srcIndex = srcPos.toInt()
-            val fraction = srcPos - srcIndex
-
-            if (srcIndex + 1 < input.size) {
-                // Linear interpolation between two samples
-                val sample1 = input[srcIndex]
-                val sample2 = input[srcIndex + 1]
-                output[i] = (sample1 + (sample2 - sample1) * fraction).roundToInt().toShort()
-            } else if (srcIndex < input.size) {
-                output[i] = input[srcIndex]
+        val firstIndex = IntArray(outUnit)
+        val weights = Array(outUnit) { phase ->
+            val outT = phase.toDouble() / toRate
+            val minIndex = ceil((outT - windowWidth) * fromRate).toInt()
+            val maxIndex = floor((outT + windowWidth) * fromRate).toInt()
+            firstIndex[phase] = minIndex
+            FloatArray(maxIndex - minIndex + 1) { j ->
+                val t = (minIndex + j).toDouble() / fromRate - outT
+                (filter(t, cutoff, numZeros, windowWidth) / fromRate).toFloat()
             }
         }
 
+        val outputLength = (input.size.toLong() * toRate / fromRate).toInt()
+        val output = ShortArray(outputLength)
+        for (o in 0 until outputLength) {
+            val phase = o % outUnit
+            val w = weights[phase]
+            val start = firstIndex[phase] + (o / outUnit) * inUnit
+            var acc = 0.0
+            for (j in w.indices) {
+                val idx = start + j
+                if (idx >= 0 && idx < input.size) acc += w[j] * input[idx]
+            }
+            output[o] = acc.roundToInt().coerceIn(-32768, 32767).toShort()
+        }
         return output
     }
+
+    private fun filter(t: Double, cutoff: Double, numZeros: Int, windowWidth: Double): Double {
+        if (abs(t) >= windowWidth) return 0.0
+        val window = 0.5 * (1 + cos(2 * PI * cutoff / numZeros * t))
+        val sinc = if (t == 0.0) 2 * cutoff else sin(2 * PI * cutoff * t) / (PI * t)
+        return window * sinc
+    }
+
+    private tailrec fun gcd(a: Int, b: Int): Int = if (b == 0) a else gcd(b, a % b)
 }
