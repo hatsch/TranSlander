@@ -156,4 +156,8 @@
     <string name="model_import_title">Model laden uit map</string>
     <string name="model_import_instructions">Download de modelbestanden via de link hieronder en plaats ze in een map op je apparaat:\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nSelecteer vervolgens die map.</string>
     <string name="model_import_open_link">Downloadpagina openen</string>
+    <string name="floating_enable_accessibility_first">Schakel eerst de toegankelijkheidsservice in of verleen de overlay-machtiging</string>
+    <string name="battery_title">Batterijoptimalisatie</string>
+    <string name="battery_unrestricted">Onbeperkt — services blijven op de achtergrond actief</string>
+    <string name="battery_restricted">Tik om achtergrondgebruik toe te staan, zodat services een herstart en stand-by overleven</string>
 </resources>

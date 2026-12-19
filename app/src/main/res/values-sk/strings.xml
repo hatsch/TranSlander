@@ -196,4 +196,8 @@
     <string name="model_import_title">Načítať model z priečinka</string>
     <string name="model_import_instructions">Stiahnite súbory modelu z odkazu nižšie a umiestnite ich do priečinka na zariadení:\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nPotom vyberte tento priečinok.</string>
     <string name="model_import_open_link">Otvoriť stránku na stiahnutie</string>
+    <string name="floating_enable_accessibility_first">Najprv zapnite službu dostupnosti alebo udeľte povolenie na prekrytie</string>
+    <string name="battery_title">Optimalizácia batérie</string>
+    <string name="battery_unrestricted">Bez obmedzení — služby bežia ďalej na pozadí</string>
+    <string name="battery_restricted">Ťuknutím povolíte beh na pozadí, aby služby prežili reštart a pohotovostný režim</string>
 </resources>

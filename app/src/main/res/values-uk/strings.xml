@@ -156,4 +156,8 @@
     <string name="model_import_title">Завантажити модель з папки</string>
     <string name="model_import_instructions">Завантажте файли моделі за посиланням нижче та розмістіть їх у папці на вашому пристрої:\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nПотім виберіть цю папку.</string>
     <string name="model_import_open_link">Відкрити сторінку завантаження</string>
+    <string name="floating_enable_accessibility_first">Спочатку увімкніть службу спеціальних можливостей або надайте дозвіл на накладання</string>
+    <string name="battery_title">Оптимізація батареї</string>
+    <string name="battery_unrestricted">Без обмежень — служби продовжують працювати у фоновому режимі</string>
+    <string name="battery_restricted">Торкніться, щоб дозволити роботу у фоні, і служби працюватимуть після перезавантаження та режиму очікування</string>
 </resources>

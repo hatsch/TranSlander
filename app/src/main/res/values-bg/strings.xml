@@ -196,4 +196,8 @@
     <string name="model_import_title">Зареждане на модел от папка</string>
     <string name="model_import_instructions">Изтеглете файловете на модела от връзката по-долу и ги поставете в папка на устройството:\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nСлед това изберете тази папка.</string>
     <string name="model_import_open_link">Отвори страницата за изтегляне</string>
+    <string name="floating_enable_accessibility_first">Първо включете услугата за достъпност или разрешете показване върху други приложения</string>
+    <string name="battery_title">Оптимизация на батерията</string>
+    <string name="battery_unrestricted">Без ограничения — услугите продължават да работят във фонов режим</string>
+    <string name="battery_restricted">Докоснете, за да разрешите работа във фонов режим, така че услугите да оцелеят след рестартиране и режим на готовност</string>
 </resources>

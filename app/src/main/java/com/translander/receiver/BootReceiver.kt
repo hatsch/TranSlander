@@ -8,6 +8,7 @@ import android.util.Log
 import com.translander.R
 import com.translander.TranslanderApp
 import com.translander.service.FloatingMicService
+import com.translander.service.TextInjectionService
 import com.translander.transcribe.AudioMonitorService
 import com.translander.util.BootCompatHelper
 import kotlinx.coroutines.Dispatchers
@@ -27,25 +28,30 @@ class BootReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-            Log.i(TAG, "Boot completed, checking if services should start")
+        // BOOT_COMPLETED is only delivered after the first unlock (the app is not
+        // direct-boot aware), so the settings DataStore in credential-encrypted
+        // storage is readable here. MY_PACKAGE_REPLACED covers app updates, which
+        // kill the running services.
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED &&
+            intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
 
-            val pendingResult = goAsync()
+        Log.i(TAG, "${intent.action}: checking if services should start")
 
-            // Use runBlocking to ensure pendingResult.finish() is called reliably
-            // within the BroadcastReceiver timeout
-            runBlocking {
-                try {
-                    withTimeoutOrNull(BOOT_TIMEOUT_MS) {
-                        withContext(Dispatchers.IO) {
-                            handleBootCompleted(context)
-                        }
-                    } ?: Log.w(TAG, "Boot handling timed out")
-                } catch (e: Exception) {
-                    Log.e(TAG, "Failed to check service enabled state", e)
-                } finally {
-                    pendingResult.finish()
-                }
+        val pendingResult = goAsync()
+
+        // Use runBlocking to ensure pendingResult.finish() is called reliably
+        // within the BroadcastReceiver timeout
+        runBlocking {
+            try {
+                withTimeoutOrNull(BOOT_TIMEOUT_MS) {
+                    withContext(Dispatchers.IO) {
+                        handleBootCompleted(context)
+                    }
+                } ?: Log.w(TAG, "Boot handling timed out")
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to check service enabled state", e)
+            } finally {
+                pendingResult.finish()
             }
         }
     }
@@ -62,51 +68,56 @@ class BootReceiver : BroadcastReceiver() {
         val floatingMicEnabled = floatingMicDeferred.await()
         val audioMonitorEnabled = audioMonitorDeferred.await()
 
-        // Check overlay permission for floating mic
+        val accessibilityEnabled = TextInjectionService.isEnabledInSettings(context)
         val hasOverlayPermission = Settings.canDrawOverlays(context)
 
-        val canStartFloatingMic = floatingMicEnabled && hasOverlayPermission
-        val canStartAudioMonitor = audioMonitorEnabled
+        Log.i(TAG, "floatingMicEnabled=$floatingMicEnabled, audioMonitorEnabled=$audioMonitorEnabled, " +
+            "accessibility=$accessibilityEnabled, hasOverlay=$hasOverlayPermission")
 
-        Log.i(TAG, "floatingMicEnabled=$floatingMicEnabled, audioMonitorEnabled=$audioMonitorEnabled, hasOverlay=$hasOverlayPermission")
-
-        if (!canStartFloatingMic && !canStartAudioMonitor) {
-            Log.i(TAG, "No services enabled, nothing to start")
-            return@coroutineScope
-        }
-
-        // FloatingMicService uses foregroundServiceType=microphone, which is
-        // blocked from BOOT_COMPLETED on Android 14+. Fall back to a notification.
-        val startedFloatingMic = canStartFloatingMic && BootCompatHelper.canStartMicrophoneFgsFromBoot
-        if (startedFloatingMic) {
-            Log.i(TAG, "Starting FloatingMicService")
-            try {
-                context.startForegroundService(Intent(context, FloatingMicService::class.java))
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed to start FloatingMicService from boot", e)
+        // With the accessibility service enabled, the system binds it by itself and
+        // it shows the floating button as an accessibility overlay: nothing to do.
+        // Only the fallback host (FloatingMicService) has to be started from here.
+        var micNeedsTap = false
+        if (floatingMicEnabled && !accessibilityEnabled) {
+            if (hasOverlayPermission && BootCompatHelper.canStartMicrophoneFgsFromBoot) {
+                Log.i(TAG, "Starting FloatingMicService")
+                try {
+                    context.startForegroundService(Intent(context, FloatingMicService::class.java))
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed to start FloatingMicService from boot", e)
+                    micNeedsTap = true
+                }
+            } else {
+                // Android 11+: a microphone FGS started from the background gets no
+                // microphone access (and is refused outright on Android 14+).
+                micNeedsTap = true
             }
         }
 
-        // AudioMonitorService uses foregroundServiceType=specialUse, which is
-        // NOT in the FGS boot/background blocklist. Attempt the start and
-        // rely on the service's own catch for any future tightening.
-        val startedAudioMonitor = canStartAudioMonitor && BootCompatHelper.canStartSpecialUseFgsFromBoot
-        if (startedAudioMonitor) {
+        // AudioMonitorService uses foregroundServiceType=specialUse, which may be
+        // started from BOOT_COMPLETED / MY_PACKAGE_REPLACED.
+        var monitorNeedsTap = false
+        if (audioMonitorEnabled && !AudioMonitorService.isRunning) {
             Log.i(TAG, "Starting AudioMonitorService")
             try {
                 context.startForegroundService(Intent(context, AudioMonitorService::class.java))
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to start AudioMonitorService from boot", e)
+                monitorNeedsTap = true
             }
         }
 
         // If we couldn't start everything the user had enabled, show the
-        // "open the app to re-enable" notification once.
-        val needNotification = (canStartFloatingMic && !startedFloatingMic) ||
-                               (canStartAudioMonitor && !startedAudioMonitor)
-        if (needNotification) {
-            Log.i(TAG, "Showing boot-start notification for blocked services")
-            app.serviceAlertNotification.show(R.string.service_start_services)
+        // "tap to start" notification once.
+        val message = when {
+            micNeedsTap && monitorNeedsTap -> R.string.service_start_services
+            micNeedsTap -> R.string.service_start_floating_mic
+            monitorNeedsTap -> R.string.service_start_folder_monitor
+            else -> null
+        }
+        if (message != null) {
+            Log.i(TAG, "Showing tap-to-start notification for blocked services")
+            app.serviceAlertNotification.show(message)
         }
     }
 }

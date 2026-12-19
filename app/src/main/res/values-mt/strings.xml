@@ -156,4 +156,8 @@
     <string name="model_import_title">Tagħbi mudell minn folder</string>
     <string name="model_import_instructions">Niżżel il-fajls tal-mudell mil-link hawn taħt u poġġihom f\'folder fuq l-apparat tiegħek:\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nImbagħad agħżel dak il-folder.</string>
     <string name="model_import_open_link">Iftaħ paġna tat-tniżżil</string>
+    <string name="floating_enable_accessibility_first">L-ewwel attiva s-servizz tal-aċċessibbiltà jew agħti l-permess tal-overlay</string>
+    <string name="battery_title">Ottimizzazzjoni tal-batterija</string>
+    <string name="battery_unrestricted">Mingħajr restrizzjonijiet — is-servizzi jibqgħu jaħdmu fl-isfond</string>
+    <string name="battery_restricted">Miss biex tippermetti l-użu fl-isfond, sabiex is-servizzi jibqgħu attivi wara restart u standby</string>
 </resources>

@@ -213,4 +213,8 @@
     <string name="audio_detected_title">Voice message detected</string>
     <string name="audio_detected_text">Tap to transcribe</string>
     <string name="audio_detected_action">Transcribe</string>
+    <string name="floating_enable_accessibility_first">Enable the accessibility service or grant overlay permission first</string>
+    <string name="battery_title">Battery Optimization</string>
+    <string name="battery_unrestricted">Unrestricted — services keep running in the background</string>
+    <string name="battery_restricted">Tap to allow background use, so services survive reboot and standby</string>
 </resources>

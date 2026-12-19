@@ -224,13 +224,15 @@ RecognizerManager.transcribe() (reuses existing recognition)
 ### UI Location
 Settings → Voice Message Transcription → Monitor Downloads toggle
 
-## Android 14+ Boot Restrictions
+## Autostart After Reboot / Unlock
 
-Android 14+ blocks starting foreground services with restricted types (`microphone`, `dataSync`) from `BOOT_COMPLETED`. The app handles this via:
+**Floating mic (preferred path):** hosted by `TextInjectionService` as a `TYPE_ACCESSIBILITY_OVERLAY` (`FloatingMicButton`). The system re-binds the accessibility service itself after boot (after first unlock), app updates and crashes, so it needs no FGS, no overlay permission, no boot receiver and no notification. Hidden while the keyguard is locked (SCREEN_OFF / USER_PRESENT receiver).
 
-1. **BootCompatHelper** — Checks `Build.VERSION.SDK_INT < UPSIDE_DOWN_CAKE` (API 34)
-2. **ServiceAlertNotification** — Shows persistent notification prompting user to open app
-3. **SettingsActivity.onResume()** — Restarts services when user opens app
+**Fallback (accessibility service off):** `FloatingMicService` (`microphone` FGS + overlay permission). A microphone FGS started from the background gets no mic access on Android 11+ (and is refused on 14+), so `BootReceiver` posts the "tap to start" notification; `ServiceStartActivity` (translucent, not NoDisplay) starts the FGS while resumed.
+
+**Folder monitor:** `AudioMonitorService` (`specialUse`) is started from `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED`, with `TextInjectionService.onServiceConnected` as a second start path.
+
+**Gotcha:** `SettingsActivity.onResume` must check `modelManager.isModelReady()` (files on disk), never `recognizerManager.isInitialized()`: the recognizer is not loaded yet right after boot, and clearing `serviceEnabled` there breaks every later autostart.
 
 ### FGS Type for AudioMonitorService
 

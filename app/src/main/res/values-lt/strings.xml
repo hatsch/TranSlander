@@ -156,4 +156,8 @@
     <string name="model_import_title">Įkelti modelį iš aplanko</string>
     <string name="model_import_instructions">Atsisiųskite modelio failus iš žemiau esančios nuorodos ir įdėkite juos į aplanką savo įrenginyje:\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nTada pasirinkite tą aplanką.</string>
     <string name="model_import_open_link">Atidaryti atsisiuntimo puslapį</string>
+    <string name="floating_enable_accessibility_first">Pirmiausia įjunkite pritaikymo neįgaliesiems paslaugą arba suteikite perdangos leidimą</string>
+    <string name="battery_title">Akumuliatoriaus optimizavimas</string>
+    <string name="battery_unrestricted">Neribojama — paslaugos toliau veikia fone</string>
+    <string name="battery_restricted">Palieskite, kad leistumėte veikti fone ir paslaugos išliktų po paleidimo iš naujo ir budėjimo režimo</string>
 </resources>

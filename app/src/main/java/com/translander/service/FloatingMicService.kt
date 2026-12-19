@@ -1,20 +1,13 @@
 package com.translander.service
 
-import android.annotation.SuppressLint
 import android.app.Service
 import android.util.Log
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.graphics.PixelFormat
 import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
-import android.view.Gravity
-import android.view.LayoutInflater
-import android.view.MotionEvent
-import android.view.View
 import android.view.WindowManager
-import android.widget.ImageView
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
@@ -31,14 +24,30 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import com.translander.settings.SettingsRepository
 import java.util.concurrent.atomic.AtomicBoolean
 
+/**
+ * Fallback host for the floating mic button, used only while the accessibility
+ * service ([TextInjectionService]) is NOT enabled. When it is enabled, the button
+ * is an accessibility overlay owned by that service, which the system brings back
+ * by itself after every reboot, and this foreground service is not started at all.
+ *
+ * This host needs the overlay permission and a `microphone` foreground service, and
+ * a microphone FGS only gets microphone access if it was started while the app was
+ * visible (Android 11+). So after a reboot it needs one tap on a notification.
+ */
 class FloatingMicService : Service() {
 
     companion object {
         private const val TAG = "FloatingMicService"
         const val ACTION_STOP = "at.webformat.translander.STOP_SERVICE"
+
+        /**
+         * Whether this fallback host is the one that has to show the button:
+         * the accessibility service is not enabled and overlays are permitted.
+         */
+        fun isNeeded(context: android.content.Context): Boolean =
+            !TextInjectionService.isEnabledInSettings(context) && Settings.canDrawOverlays(context)
 
         @Volatile
         var isRunning = false
@@ -48,31 +57,24 @@ class FloatingMicService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val recorderMutex = Mutex()
 
-    private lateinit var windowManager: WindowManager
-    private lateinit var floatingView: View
-    private lateinit var micButton: ImageView
-    private lateinit var layoutParams: WindowManager.LayoutParams
+    private var floatingMic: FloatingMicButton? = null
 
     private var audioRecorder: AudioRecorder? = null
     private var recordingJob: Job? = null
 
     private val isRecording = AtomicBoolean(false)
     private var isIntentionalStop = false
-    private var initialX = 0
-    private var initialY = 0
-    private var initialTouchX = 0f
-    private var initialTouchY = 0f
 
     override fun onCreate() {
         super.onCreate()
 
-        // Check overlay permission before setting up floating view
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+        // Check overlay permission before setting up floating view. If the
+        // accessibility service is connected it shows the button itself.
+        if (!Settings.canDrawOverlays(this) || TextInjectionService.instance != null) {
             stopSelf()
             return
         }
 
-        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         setupFloatingView()
     }
 
@@ -124,6 +126,12 @@ class FloatingMicService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        if (floatingMic == null) {
+            // No button was added in onCreate (accessibility service owns it, or
+            // no overlay permission). startForeground() had to be called first to
+            // honour the startForegroundService() contract.
+            stopSelf()
+        }
         return START_NOT_STICKY  // Don't auto-restart
     }
 
@@ -142,102 +150,28 @@ class FloatingMicService : Service() {
         // Note: Not using mutex here since we're shutting down and coroutine scope is being cancelled
         audioRecorder?.release()
         audioRecorder = null
-        if (::floatingView.isInitialized) {
-            windowManager.removeView(floatingView)
-        }
+        floatingMic?.remove()
+        floatingMic = null
         serviceScope.cancel()
         TranslanderApp.instance.updateServiceNotification()
     }
 
-    @SuppressLint("InflateParams", "ClickableViewAccessibility")
     private fun setupFloatingView() {
-        floatingView = LayoutInflater.from(this).inflate(R.layout.floating_mic, null)
-        micButton = floatingView.findViewById(R.id.floating_mic_button)
+        val button = FloatingMicButton(
+            this,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            serviceScope
+        ) { toggleRecording() }
+        floatingMic = button
 
-        // Apply button size from settings
+        // Default size first so the window exists synchronously, then the saved size
+        if (!button.show(com.translander.settings.SettingsRepository.BUTTON_SIZE_MEDIUM)) {
+            floatingMic = null
+            return
+        }
         serviceScope.launch {
             val size = TranslanderApp.instance.settingsRepository.floatingButtonSize.first()
-            val sizeDp = when (size) {
-                SettingsRepository.BUTTON_SIZE_SMALL -> 44
-                SettingsRepository.BUTTON_SIZE_LARGE -> 72
-                else -> 56  // MEDIUM (default)
-            }
-            val sizePx = (sizeDp * resources.displayMetrics.density).toInt()
-
-            withContext(Dispatchers.Main) {
-                val params = micButton.layoutParams
-                params.width = sizePx
-                params.height = sizePx
-                micButton.layoutParams = params
-            }
-        }
-
-        val layoutFlag = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-
-        // Default position - will be updated async once loaded from settings
-        val defaultX = 100
-        val defaultY = 300
-
-        layoutParams = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            layoutFlag,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            x = defaultX
-            y = defaultY
-        }
-
-        windowManager.addView(floatingView, layoutParams)
-
-        // Load saved position asynchronously and update layout
-        serviceScope.launch {
-            val (savedX, savedY) = TranslanderApp.instance.settingsRepository.buttonPosition.first()
-            if (savedX >= 0 && savedY >= 0) {
-                withContext(Dispatchers.Main) {
-                    layoutParams.x = savedX
-                    layoutParams.y = savedY
-                    windowManager.updateViewLayout(floatingView, layoutParams)
-                }
-            }
-        }
-
-        micButton.setOnTouchListener { _, event ->
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    initialX = layoutParams.x
-                    initialY = layoutParams.y
-                    initialTouchX = event.rawX
-                    initialTouchY = event.rawY
-                    true
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    layoutParams.x = initialX + (event.rawX - initialTouchX).toInt()
-                    layoutParams.y = initialY + (event.rawY - initialTouchY).toInt()
-                    windowManager.updateViewLayout(floatingView, layoutParams)
-                    true
-                }
-                MotionEvent.ACTION_UP -> {
-                    val deltaX = event.rawX - initialTouchX
-                    val deltaY = event.rawY - initialTouchY
-                    if (kotlin.math.abs(deltaX) < 10 && kotlin.math.abs(deltaY) < 10) {
-                        // This was a tap, not a drag
-                        toggleRecording()
-                    } else {
-                        // Save new position
-                        serviceScope.launch {
-                            TranslanderApp.instance.settingsRepository.setButtonPosition(
-                                layoutParams.x,
-                                layoutParams.y
-                            )
-                        }
-                    }
-                    true
-                }
-                else -> false
-            }
+            button.show(size)
         }
     }
 
@@ -356,13 +290,7 @@ class FloatingMicService : Service() {
     }
 
     private fun updateMicButtonState() {
-        val recording = isRecording.get()
-        micButton.setImageResource(
-            if (recording) R.drawable.ic_mic_recording else R.drawable.ic_mic
-        )
-        micButton.setBackgroundResource(
-            if (recording) R.drawable.mic_button_recording_bg else R.drawable.mic_button_bg
-        )
+        floatingMic?.setRecording(isRecording.get())
     }
 
     private fun showFailureNotification() {

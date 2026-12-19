@@ -196,4 +196,8 @@
     <string name="model_import_title">Charger le modèle depuis un dossier</string>
     <string name="model_import_instructions">Télécharge les fichiers du modèle depuis le lien ci-dessous et place-les dans un dossier sur ton appareil :\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nPuis sélectionne ce dossier.</string>
     <string name="model_import_open_link">Ouvrir la page de téléchargement</string>
+    <string name="floating_enable_accessibility_first">Activez d\'abord le service d\'accessibilité ou accordez l\'autorisation de superposition</string>
+    <string name="battery_title">Optimisation de la batterie</string>
+    <string name="battery_unrestricted">Sans restriction — les services continuent de fonctionner en arrière-plan</string>
+    <string name="battery_restricted">Appuyez pour autoriser l\'utilisation en arrière-plan, afin que les services survivent au redémarrage et à la mise en veille</string>
 </resources>

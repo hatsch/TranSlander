@@ -196,4 +196,8 @@
     <string name="model_import_title">Modell aus Ordner laden</string>
     <string name="model_import_instructions">Laden Sie die Modelldateien über den Link unten herunter und legen Sie sie in einem Ordner auf Ihrem Gerät ab:\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nWählen Sie dann diesen Ordner aus.</string>
     <string name="model_import_open_link">Downloadseite öffnen</string>
+    <string name="floating_enable_accessibility_first">Zuerst Bedienungshilfe aktivieren oder Overlay-Berechtigung erteilen</string>
+    <string name="battery_title">Akku-Optimierung</string>
+    <string name="battery_unrestricted">Uneingeschränkt — Dienste laufen im Hintergrund weiter</string>
+    <string name="battery_restricted">Tippen, um Hintergrundnutzung zu erlauben, damit die Dienste Neustart und Standby überstehen</string>
 </resources>

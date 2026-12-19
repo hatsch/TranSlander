@@ -156,4 +156,8 @@
     <string name="model_import_title">Ielādēt modeli no mapes</string>
     <string name="model_import_instructions">Lejupielādējiet modeļa failus no zemāk esošās saites un ievietojiet tos mapē savā ierīcē:\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nPēc tam izvēlieties šo mapi.</string>
     <string name="model_import_open_link">Atvērt lejupielādes lapu</string>
+    <string name="floating_enable_accessibility_first">Vispirms ieslēdziet pieejamības pakalpojumu vai piešķiriet pārklājuma atļauju</string>
+    <string name="battery_title">Akumulatora optimizācija</string>
+    <string name="battery_unrestricted">Bez ierobežojumiem — pakalpojumi turpina darboties fonā</string>
+    <string name="battery_restricted">Pieskarieties, lai atļautu darbību fonā un pakalpojumi saglabātos pēc restartēšanas un gaidstāves</string>
 </resources>

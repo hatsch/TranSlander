@@ -156,4 +156,8 @@
     <string name="model_import_title">Carregar modelo a partir de uma pasta</string>
     <string name="model_import_instructions">Transfira os ficheiros do modelo através da ligação abaixo e coloque-os numa pasta no seu dispositivo:\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nEm seguida, selecione essa pasta.</string>
     <string name="model_import_open_link">Abrir página de transferência</string>
+    <string name="floating_enable_accessibility_first">Ative primeiro o serviço de acessibilidade ou conceda a permissão de sobreposição</string>
+    <string name="battery_title">Otimização da bateria</string>
+    <string name="battery_unrestricted">Sem restrições — os serviços continuam a funcionar em segundo plano</string>
+    <string name="battery_restricted">Toque para permitir a utilização em segundo plano, para que os serviços sobrevivam ao reinício e ao modo de espera</string>
 </resources>

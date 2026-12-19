@@ -196,4 +196,8 @@
     <string name="model_import_title">Modell betöltése mappából</string>
     <string name="model_import_instructions">Töltse le a modellfájlokat az alábbi linkről, és helyezze el őket egy mappában az eszközén:\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nEzután válassza ki azt a mappát.</string>
     <string name="model_import_open_link">Letöltési oldal megnyitása</string>
+    <string name="floating_enable_accessibility_first">Először kapcsolja be a kisegítő szolgáltatást, vagy adjon átfedési engedélyt</string>
+    <string name="battery_title">Akkumulátor-optimalizálás</string>
+    <string name="battery_unrestricted">Korlátozás nélkül — a szolgáltatások a háttérben tovább futnak</string>
+    <string name="battery_restricted">Koppintson a háttérben futás engedélyezéséhez, hogy a szolgáltatások túléljék az újraindítást és a készenléti módot</string>
 </resources>

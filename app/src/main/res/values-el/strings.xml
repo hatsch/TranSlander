@@ -156,4 +156,8 @@
     <string name="model_import_title">Φόρτωση μοντέλου από φάκελο</string>
     <string name="model_import_instructions">Κατεβάστε τα αρχεία του μοντέλου από τον παρακάτω σύνδεσμο και τοποθετήστε τα σε έναν φάκελο στη συσκευή σας:\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nΣτη συνέχεια επιλέξτε αυτόν τον φάκελο.</string>
     <string name="model_import_open_link">Άνοιγμα σελίδας λήψης</string>
+    <string name="floating_enable_accessibility_first">Ενεργοποιήστε πρώτα την υπηρεσία προσβασιμότητας ή δώστε άδεια επικάλυψης</string>
+    <string name="battery_title">Βελτιστοποίηση μπαταρίας</string>
+    <string name="battery_unrestricted">Χωρίς περιορισμούς — οι υπηρεσίες συνεχίζουν να εκτελούνται στο παρασκήνιο</string>
+    <string name="battery_restricted">Πατήστε για να επιτρέψετε τη χρήση στο παρασκήνιο, ώστε οι υπηρεσίες να παραμένουν ενεργές μετά από επανεκκίνηση και αναμονή</string>
 </resources>

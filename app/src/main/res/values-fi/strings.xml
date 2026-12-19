@@ -156,4 +156,8 @@
     <string name="model_import_title">Lataa malli kansiosta</string>
     <string name="model_import_instructions">Lataa mallitiedostot alla olevasta linkistä ja sijoita ne laitteesi kansioon:\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nValitse sitten kyseinen kansio.</string>
     <string name="model_import_open_link">Avaa lataussivu</string>
+    <string name="floating_enable_accessibility_first">Ota ensin esteettömyyspalvelu käyttöön tai myönnä peittokuvalupa</string>
+    <string name="battery_title">Akun optimointi</string>
+    <string name="battery_unrestricted">Rajoittamaton — palvelut jatkavat toimintaa taustalla</string>
+    <string name="battery_restricted">Napauta salliaksesi taustakäytön, jotta palvelut säilyvät uudelleenkäynnistyksen ja valmiustilan yli</string>
 </resources>

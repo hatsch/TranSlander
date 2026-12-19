@@ -156,4 +156,8 @@
     <string name="model_import_title">Laadi mudel kaustast</string>
     <string name="model_import_instructions">Laadige mudelifailid alla alloleva lingi kaudu ja paigutage need oma seadme kausta:\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nSeejärel valige see kaust.</string>
     <string name="model_import_open_link">Ava allalaadimisleht</string>
+    <string name="floating_enable_accessibility_first">Esmalt lülitage sisse hõlbustusteenus või andke ülekatte luba</string>
+    <string name="battery_title">Aku optimeerimine</string>
+    <string name="battery_unrestricted">Piiranguteta — teenused töötavad taustal edasi</string>
+    <string name="battery_restricted">Puudutage taustal töötamise lubamiseks, et teenused elaksid üle taaskäivituse ja ooterežiimi</string>
 </resources>

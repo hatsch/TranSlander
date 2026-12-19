@@ -156,4 +156,8 @@
     <string name="model_import_title">Ladda modell från mapp</string>
     <string name="model_import_instructions">Ladda ner modellfilerna från länken nedan och placera dem i en mapp på din enhet:\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nVälj sedan den mappen.</string>
     <string name="model_import_open_link">Öppna nedladdningssida</string>
+    <string name="floating_enable_accessibility_first">Aktivera först tillgänglighetstjänsten eller ge överlagringsbehörighet</string>
+    <string name="battery_title">Batterioptimering</string>
+    <string name="battery_unrestricted">Obegränsad — tjänsterna fortsätter köras i bakgrunden</string>
+    <string name="battery_restricted">Tryck för att tillåta bakgrundsanvändning så att tjänsterna överlever omstart och vänteläge</string>
 </resources>

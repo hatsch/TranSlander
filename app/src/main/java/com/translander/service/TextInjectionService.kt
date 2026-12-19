@@ -2,6 +2,14 @@ package com.translander.service
 
 import android.accessibilityservice.AccessibilityButtonController
 import android.accessibilityservice.AccessibilityService
+import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.provider.Settings
+import android.view.WindowManager
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -21,6 +29,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -35,6 +45,12 @@ class TextInjectionService : AccessibilityService() {
     private val isRecording = AtomicBoolean(false)
 
     private var accessibilityButtonCallback: AccessibilityButtonController.AccessibilityButtonCallback? = null
+
+    // Floating mic button, shown as an accessibility overlay while enabled in settings
+    private var floatingMic: FloatingMicButton? = null
+    private var floatingMicJob: Job? = null
+    private var hiddenForKeyguard = false
+    private var screenReceiver: BroadcastReceiver? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -57,6 +73,85 @@ class TextInjectionService : AccessibilityService() {
                 accessibilityButtonController.registerAccessibilityButtonCallback(callback)
             }
         }
+
+        // The system binds this service by itself after every boot (once the user
+        // has unlocked), after app updates and after a crash. Hosting the floating
+        // button here is what makes it come back without any user interaction.
+        observeFloatingMicSetting()
+        registerScreenReceiver()
+
+        // Also (re)start folder monitoring if enabled. BOOT_COMPLETED normally does
+        // this; here it is a fallback for devices that withhold the boot broadcast.
+        // Failure is caught inside and only logged.
+        TranslanderApp.instance.transcribeManager.startEnabledTriggers()
+    }
+
+    private fun observeFloatingMicSetting() {
+        floatingMicJob?.cancel()
+        floatingMicJob = serviceScope.launch {
+            val settings = TranslanderApp.instance.settingsRepository
+            combine(settings.serviceEnabled, settings.floatingButtonSize) { enabled, size -> enabled to size }
+                .distinctUntilChanged()
+                .collect { (enabled, size) ->
+                    if (enabled) showFloatingMic(size) else removeFloatingMic()
+                }
+        }
+    }
+
+    private fun showFloatingMic(size: String) {
+        // Take over from the fallback host, without clearing the user's setting
+        if (FloatingMicService.isRunning) {
+            stopService(Intent(this, FloatingMicService::class.java))
+        }
+
+        val button = floatingMic ?: FloatingMicButton(
+            this,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            serviceScope
+        ) { toggleRecording() }.also { floatingMic = it }
+
+        if (!button.show(size)) {
+            floatingMic = null
+            return
+        }
+        button.setRecording(isRecording.get())
+        updateFloatingMicVisibility()
+    }
+
+    private fun removeFloatingMic() {
+        floatingMic?.remove()
+        floatingMic = null
+    }
+
+    /**
+     * An accessibility overlay is drawn above the lock screen, unlike the old
+     * application overlay. Keep the previous behaviour: no button while locked.
+     */
+    private fun updateFloatingMicVisibility(forceHidden: Boolean = false, forceShown: Boolean = false) {
+        val locked = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+        hiddenForKeyguard = forceHidden || (!forceShown && locked)
+        floatingMic?.setHidden(hiddenForKeyguard)
+    }
+
+    private fun registerScreenReceiver() {
+        if (screenReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                when (intent.action) {
+                    Intent.ACTION_SCREEN_OFF -> updateFloatingMicVisibility(forceHidden = true)
+                    Intent.ACTION_USER_PRESENT -> updateFloatingMicVisibility(forceShown = true)
+                    else -> updateFloatingMicVisibility()
+                }
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }
+        // These are protected system broadcasts; NOT_EXPORTED still receives them.
+        ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        screenReceiver = receiver
     }
 
     private fun initializeRecognizer() {
@@ -114,7 +209,8 @@ class TextInjectionService : AccessibilityService() {
         }
 
         isRecording.set(true)
-        showToast(getString(R.string.state_recording))
+        // The floating button turns red; only the accessibility button needs a toast
+        floatingMic?.setRecording(true) ?: showToast(getString(R.string.state_recording))
 
         recordingJob = serviceScope.launch(Dispatchers.IO) {
             val recorder = recorderMutex.withLock {
@@ -128,7 +224,7 @@ class TextInjectionService : AccessibilityService() {
     private fun stopRecording() {
         Log.i(TAG, "stopRecording called")
         isRecording.set(false)
-        showToast(getString(R.string.state_processing))
+        floatingMic?.setRecording(false) ?: showToast(getString(R.string.state_processing))
 
         recordingJob?.cancel()
 
@@ -158,6 +254,20 @@ class TextInjectionService : AccessibilityService() {
             private set
 
         fun isEnabled(): Boolean = instance != null
+
+        /**
+         * Whether the user has this accessibility service switched on in system
+         * settings. Unlike [isEnabled] this does not depend on the service already
+         * being connected in this process, so it is safe to use at boot.
+         */
+        fun isEnabledInSettings(context: Context): Boolean {
+            val enabled = Settings.Secure.getString(
+                context.contentResolver,
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+            ) ?: return false
+            val me = ComponentName(context, TextInjectionService::class.java)
+            return enabled.split(':').any { ComponentName.unflattenFromString(it) == me }
+        }
     }
 
     private suspend fun transcribeAudio(audioData: ShortArray) {
@@ -177,7 +287,12 @@ class TextInjectionService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // We don't need to process events, just inject text
+        // We don't need to process events, just inject text.
+        // Safety net in case the unlock broadcast was missed: the user is clearly
+        // interacting with an app, so re-check whether the button may show again.
+        if (hiddenForKeyguard && floatingMic != null) {
+            updateFloatingMicVisibility()
+        }
     }
 
     override fun onInterrupt() {
@@ -191,6 +306,11 @@ class TextInjectionService : AccessibilityService() {
                 accessibilityButtonController.unregisterAccessibilityButtonCallback(callback)
             }
         }
+        screenReceiver?.let {
+            try { unregisterReceiver(it) } catch (_: IllegalArgumentException) {}
+        }
+        screenReceiver = null
+        removeFloatingMic()
         recordingJob?.cancel()
         // Note: Not using mutex here since we're shutting down and coroutine scope is being cancelled
         audioRecorder?.release()

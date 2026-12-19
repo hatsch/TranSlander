@@ -156,4 +156,8 @@
     <string name="model_import_title">Încarcă modelul din folder</string>
     <string name="model_import_instructions">Descărcați fișierele modelului de la linkul de mai jos și plasați-le într-un folder pe dispozitivul dvs.:\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nApoi selectați acel folder.</string>
     <string name="model_import_open_link">Deschide pagina de descărcare</string>
+    <string name="floating_enable_accessibility_first">Activați mai întâi serviciul de accesibilitate sau acordați permisiunea de suprapunere</string>
+    <string name="battery_title">Optimizarea bateriei</string>
+    <string name="battery_unrestricted">Fără restricții — serviciile continuă să ruleze în fundal</string>
+    <string name="battery_restricted">Atingeți pentru a permite utilizarea în fundal, astfel încât serviciile să rămână active după repornire și standby</string>
 </resources>

@@ -196,4 +196,8 @@
     <string name="model_import_title">Naloži model iz mape</string>
     <string name="model_import_instructions">Prenesite datoteke modela s spodnje povezave in jih shranite v mapo na vaši napravi:\n\n • encoder.int8.onnx\n • decoder.int8.onnx\n • joiner.int8.onnx\n • tokens.txt\n\nnato izberite to mapo.</string>
     <string name="model_import_open_link">Odpri stran za prenos</string>
+    <string name="floating_enable_accessibility_first">Najprej vklopite storitev za dostopnost ali dodelite dovoljenje za prekrivanje</string>
+    <string name="battery_title">Optimizacija baterije</string>
+    <string name="battery_unrestricted">Brez omejitev — storitve še naprej delujejo v ozadju</string>
+    <string name="battery_restricted">Tapnite, da dovolite delovanje v ozadju, da storitve preživijo ponovni zagon in stanje pripravljenosti</string>
 </resources>

@@ -1,12 +1,14 @@
 package com.translander.settings
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.PowerManager
 import android.provider.DocumentsContract
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
@@ -142,7 +144,11 @@ class SettingsActivity : ComponentActivity() {
                     onOpenAccessibilitySettings = { openAccessibilitySettings() },
                     onOpenAppSettings = { openAppSettings() },
                     onStartService = {
-                        requestNotificationPermissionIfNeeded()
+                        // With the accessibility service enabled, the button is an
+                        // accessibility overlay: no foreground service, no notification.
+                        if (!TextInjectionService.isEnabledInSettings(this)) {
+                            requestNotificationPermissionIfNeeded()
+                        }
                         startFloatingService()
                     },
                     onStopService = { stopFloatingService() },
@@ -168,21 +174,29 @@ class SettingsActivity : ComponentActivity() {
         // Revalidate model files on disk
         TranslanderApp.instance.modelManager.checkModelStatus()
 
-        // Sync floating service state and restart services if needed (Android 14+ boot workaround)
+        // Sync floating mic state and restart services if needed
         val app = TranslanderApp.instance
         app.applicationScope.launch {
             val serviceEnabled = app.settingsRepository.serviceEnabled.first()
-            val recognizerReady = app.recognizerManager.isInitialized()
+            // Check model files on disk, not the in-memory recognizer: after a reboot
+            // the recognizer is usually not loaded yet when the user opens the app
+            // (it is loaded on demand). Using isInitialized() here silently cleared
+            // serviceEnabled, so the next boot started nothing.
+            val modelReady = app.modelManager.isModelReady()
             val hasMic = hasMicPermission()
-            val hasOverlay = hasOverlayPermission()
+            // The button needs a host: the accessibility service (preferred) or,
+            // as a fallback, FloatingMicService with the overlay permission.
+            val hasHost = TextInjectionService.isEnabledInSettings(this@SettingsActivity) ||
+                hasOverlayPermission()
 
             if (serviceEnabled) {
-                if (!recognizerReady || !hasMic || !hasOverlay) {
+                if (!modelReady || !hasMic || !hasHost) {
                     // Conditions no longer met - disable
                     app.settingsRepository.setServiceEnabled(false)
                     stopFloatingService()
                 } else {
-                    // Conditions met - ensure service is running
+                    // Conditions met - ensure the fallback service is running if it
+                    // is the host (no-op when the accessibility service shows the button)
                     startFloatingService()
                 }
             }
@@ -254,26 +268,40 @@ class SettingsActivity : ComponentActivity() {
         startActivity(intent)
     }
 
+    /**
+     * Start the fallback host for the floating button. Does nothing when the
+     * accessibility service is enabled: TextInjectionService then shows the button
+     * itself as soon as the serviceEnabled setting is true.
+     */
     private fun startFloatingService() {
-        val intent = Intent(this, FloatingMicService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(intent)
-        } else {
-            startService(intent)
+        if (!FloatingMicService.isNeeded(this) || FloatingMicService.isRunning) return
+        try {
+            startForegroundService(Intent(this, FloatingMicService::class.java))
+        } catch (e: Exception) {
+            // e.g. the activity already left the foreground
+            android.util.Log.w("SettingsActivity", "Could not start FloatingMicService", e)
         }
     }
 
     private fun stopFloatingService() {
+        if (!FloatingMicService.isRunning) return
         val intent = Intent(this, FloatingMicService::class.java).apply {
             action = FloatingMicService.ACTION_STOP
         }
-        startService(intent)
+        try {
+            startService(intent)
+        } catch (e: Exception) {
+            stopService(Intent(this, FloatingMicService::class.java))
+        }
     }
 
     private fun restartFloatingService() {
+        // Only the fallback host needs a restart to apply a new size; the
+        // accessibility overlay observes the setting and resizes itself.
+        if (!FloatingMicService.isRunning) return
         // Stop without ACTION_STOP so preference isn't cleared, then start
         stopService(Intent(this, FloatingMicService::class.java))
-        startFloatingService()
+        startForegroundService(Intent(this, FloatingMicService::class.java))
     }
 
     private fun hasMicPermission(): Boolean {
@@ -350,6 +378,7 @@ fun SettingsScreen(
     val hasAccessibilityEnabled = remember { mutableStateOf(false) }
     val hasAudioPermission = remember { mutableStateOf(false) }
     val hasVoiceImeEnabled = remember { mutableStateOf(false) }
+    val isBatteryUnrestricted = remember { mutableStateOf(false) }
 
     // Check permissions - refresh on every onResume via refreshTrigger
     LaunchedEffect(refreshTrigger) {
@@ -361,7 +390,12 @@ fun SettingsScreen(
             Settings.canDrawOverlays(context)
         } else true
 
-        hasAccessibilityEnabled.value = TextInjectionService.isEnabled()
+        hasAccessibilityEnabled.value = TextInjectionService.isEnabled() ||
+            TextInjectionService.isEnabledInSettings(context)
+
+        isBatteryUnrestricted.value =
+            (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)
+                ?.isIgnoringBatteryOptimizations(context.packageName) == true
 
         hasAudioPermission.value = hasAudioFilesPermission()
 
@@ -496,6 +530,35 @@ fun SettingsScreen(
                     },
                     onRevokeClick = { onOpenAccessibilitySettings() }
                 )
+
+                // One-time exemption from battery optimization, so the system (and
+                // aggressive vendor battery managers) keep the services alive and
+                // allow them to restart in the background.
+                val openBatterySettings = {
+                    val intent = if (isBatteryUnrestricted.value) {
+                        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                    } else {
+                        Intent(
+                            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                            Uri.parse("package:${context.packageName}")
+                        )
+                    }
+                    try {
+                        context.startActivity(intent)
+                    } catch (_: ActivityNotFoundException) {
+                        onOpenAppSettings()
+                    }
+                }
+                PermissionItem(
+                    title = stringResource(R.string.battery_title),
+                    subtitle = if (isBatteryUnrestricted.value)
+                        stringResource(R.string.battery_unrestricted)
+                        else stringResource(R.string.battery_restricted),
+                    icon = Icons.Default.BatteryChargingFull,
+                    isGranted = isBatteryUnrestricted.value,
+                    onClick = { openBatterySettings() },
+                    onRevokeClick = { openBatterySettings() }
+                )
             }
 
             // Accessibility Disclosure Dialog
@@ -535,14 +598,17 @@ fun SettingsScreen(
                     title = stringResource(R.string.floating_enable),
                     subtitle = when {
                         !hasMicPermission.value -> stringResource(R.string.floating_grant_mic_first)
-                        !hasOverlayPermission.value -> stringResource(R.string.floating_grant_overlay_first)
+                        !hasAccessibilityEnabled.value && !hasOverlayPermission.value ->
+                            stringResource(R.string.floating_enable_accessibility_first)
                         !isRecognizerReady -> stringResource(R.string.floating_load_model_first)
                         serviceEnabled -> stringResource(R.string.floating_shows_red)
                         else -> stringResource(R.string.floating_additional)
                     },
                     icon = Icons.Default.RadioButtonChecked,
                     checked = serviceEnabled,
-                    enabled = hasMicPermission.value && hasOverlayPermission.value && isRecognizerReady,
+                    // Always allow switching it off again
+                    enabled = serviceEnabled || (hasMicPermission.value && isRecognizerReady &&
+                        (hasAccessibilityEnabled.value || hasOverlayPermission.value)),
                     onCheckedChange = { enabled ->
                         scope.launch {
                             settingsRepository.setServiceEnabled(enabled)
@@ -551,7 +617,9 @@ fun SettingsScreen(
                     }
                 )
 
-                PermissionItem(
+                // Overlay permission is only needed for the fallback mode without
+                // the accessibility service
+                if (!hasAccessibilityEnabled.value || hasOverlayPermission.value) PermissionItem(
                     title = stringResource(R.string.setting_overlay),
                     subtitle = if (hasOverlayPermission.value) stringResource(R.string.permission_granted_manage) else stringResource(R.string.permission_required_overlay),
                     icon = Icons.Default.Layers,
