@@ -8,11 +8,12 @@ set -euo pipefail
 #   ./build-sherpa-onnx-aar.sh /path/to/sherpa-onnx  # uses existing checkout
 
 SHERPA_ONNX_VERSION="2.0.4"
-# sherpa-onnx 2.0.4 defaults to ONNX Runtime 1.28.2. With the Parakeet int8
-# model, 1.28.2 decoded about 65% slower than 1.23.2 (x86_64 host benchmark,
-# identical transcripts). Stay on 1.17.1, the runtime the app shipped with
-# sherpa-onnx 1.12.23.
-ONNXRUNTIME_VERSION="1.17.1"
+# sherpa-onnx 2.0.4 defaults to ONNX Runtime 1.28.2, which decodes the Parakeet
+# int8 model ~50% slower than 1.23.2 (x86_64 host benchmark). 1.31+ is fast
+# again; 1.32.0 is the newest maintained line. Transcripts are identical across
+# 1.17.1 .. 1.32.0. Prebuilt Android libs: github.com/csukuangfj/onnxruntime-libs
+ONNXRUNTIME_VERSION="1.32.0"
+ONNXRUNTIME_SHA256="e251f0ef368717ddf1f12da0bd8b9e175edb07ec96eea7a6cbc21c3d29547989"
 REPO_ROOT="$(cd "$(dirname "$0")" && pwd)"
 AAR_OUTPUT="${REPO_ROOT}/app/libs/sherpa-onnx-${SHERPA_ONNX_VERSION}.aar"
 
@@ -59,6 +60,26 @@ cd "$SHERPA_DIR"
 export SHERPA_ONNX_ENABLE_TTS=OFF
 export SHERPA_ONNX_ENABLE_SPEAKER_DIARIZATION=OFF
 export SHERPA_ONNX_ONNXRUNTIME_VERSION="$ONNXRUNTIME_VERSION"
+
+# Fetch the prebuilt ONNX Runtime ourselves: pin its checksum, and handle zips
+# that unpack into a top-level folder (1.32.0 does, sherpa's script expects not)
+ORT_ROOT="${SHERPA_DIR}/onnxruntime-android-${ONNXRUNTIME_VERSION}"
+if [ ! -f "${ORT_ROOT}/jni/arm64-v8a/libonnxruntime.so" ]; then
+    ORT_ZIP="${SHERPA_DIR}/onnxruntime-android-${ONNXRUNTIME_VERSION}.zip"
+    wget -q -O "$ORT_ZIP" \
+        "https://github.com/csukuangfj/onnxruntime-libs/releases/download/v${ONNXRUNTIME_VERSION}/onnxruntime-android-${ONNXRUNTIME_VERSION}.zip"
+    echo "${ONNXRUNTIME_SHA256}  ${ORT_ZIP}" | sha256sum -c -
+    rm -rf "$ORT_ROOT" "${ORT_ROOT}.tmp"
+    unzip -q "$ORT_ZIP" -d "${ORT_ROOT}.tmp"
+    if [ -d "${ORT_ROOT}.tmp/jni" ]; then
+        mv "${ORT_ROOT}.tmp" "$ORT_ROOT"
+    else
+        mv "${ORT_ROOT}.tmp"/*/ "$ORT_ROOT"
+        rm -rf "${ORT_ROOT}.tmp"
+    fi
+    rm -f "$ORT_ZIP"
+fi
+export SHERPA_ONNX_ONNXRUNTIME_ROOT="$ORT_ROOT"
 
 # Reproducible build: F-Droid rebuilds the release APK and compares it with the
 # GitHub one, so the native libs must not depend on the build machine.
