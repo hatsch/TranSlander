@@ -47,6 +47,28 @@ echo "Building native libraries for arm64-v8a..."
 cd "$SHERPA_DIR"
 export SHERPA_ONNX_ENABLE_TTS=OFF
 export SHERPA_ONNX_ENABLE_SPEAKER_DIARIZATION=OFF
+
+# Reproducible build: F-Droid rebuilds the release APK and compares it with the
+# GitHub one, so the native libs must not depend on the build machine.
+# - file-prefix-map strips absolute paths (__FILE__ in log messages, debug info)
+# - build-id=none drops the build ID, which hashes in those paths
+# The NDK (legacy) toolchain file ignores CFLAGS/LDFLAGS from the environment
+# and sherpa's script has no hook for extra cmake args, so patch its cmake call.
+export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-0}"
+export REPRO_CFLAGS="-ffile-prefix-map=${SHERPA_DIR}=. -ffile-prefix-map=${ANDROID_NDK}=/ndk"
+export REPRO_LDFLAGS="-Wl,--build-id=none"
+CMAKE_LINE='cmake -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" \'
+if ! grep -q 'REPRO_CFLAGS' build-android-arm64-v8a.sh; then
+    if ! grep -qF "$CMAKE_LINE" build-android-arm64-v8a.sh; then
+        echo "ERROR: cmake call in build-android-arm64-v8a.sh changed; update the reproducibility patch."
+        exit 1
+    fi
+    sed -i 's|^cmake -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" \\$|&\n    -DCMAKE_C_FLAGS="$REPRO_CFLAGS" -DCMAKE_CXX_FLAGS="$REPRO_CFLAGS" -DCMAKE_SHARED_LINKER_FLAGS="$REPRO_LDFLAGS" \\|' \
+        build-android-arm64-v8a.sh
+fi
+grep -q 'REPRO_CFLAGS' build-android-arm64-v8a.sh || { echo "ERROR: reproducibility patch failed"; exit 1; }
+# Flags only apply on first configure: always start from a clean build dir
+rm -rf build-android-arm64-v8a
 ./build-android-arm64-v8a.sh
 
 # Step 2: Copy .so files into AAR module
@@ -59,8 +81,13 @@ ls -la "$JNILIBS_DIR/"
 # Step 3: Assemble AAR
 echo "Assembling AAR..."
 cd android/SherpaOnnxAar
-chmod +x gradlew
-./gradlew :sherpa_onnx:assembleRelease
+# F-Droid sets GRADLE=gradle (its build server doesn't run gradle wrappers)
+if [ -n "${GRADLE:-}" ]; then
+    $GRADLE :sherpa_onnx:assembleRelease
+else
+    chmod +x gradlew
+    ./gradlew :sherpa_onnx:assembleRelease
+fi
 
 # Step 4: Copy AAR to output location
 mkdir -p "$(dirname "$AAR_OUTPUT")"
