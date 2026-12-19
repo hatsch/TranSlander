@@ -7,7 +7,7 @@ set -euo pipefail
 #   ./build-sherpa-onnx-aar.sh                    # clones sherpa-onnx
 #   ./build-sherpa-onnx-aar.sh /path/to/sherpa-onnx  # uses existing checkout
 
-SHERPA_ONNX_VERSION="1.12.23"
+SHERPA_ONNX_VERSION="2.0.4"
 REPO_ROOT="$(cd "$(dirname "$0")" && pwd)"
 AAR_OUTPUT="${REPO_ROOT}/app/libs/sherpa-onnx-${SHERPA_ONNX_VERSION}.aar"
 
@@ -22,7 +22,13 @@ else
         git clone --depth 1 --branch "v${SHERPA_ONNX_VERSION}" \
             https://github.com/k2-fsa/sherpa-onnx.git "$SHERPA_DIR"
     else
-        echo "Using cached sherpa-onnx at: $SHERPA_DIR"
+        CACHED_VERSION=$(git -C "$SHERPA_DIR" describe --tags --exact-match 2>/dev/null || echo unknown)
+        if [ "$CACHED_VERSION" != "v${SHERPA_ONNX_VERSION}" ]; then
+            echo "ERROR: $SHERPA_DIR is at ${CACHED_VERSION}, expected v${SHERPA_ONNX_VERSION}."
+            echo "Remove it (rm -rf \"$SHERPA_DIR\") and run this script again."
+            exit 1
+        fi
+        echo "Using cached sherpa-onnx v${SHERPA_ONNX_VERSION} at: $SHERPA_DIR"
     fi
 fi
 

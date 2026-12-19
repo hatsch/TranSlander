@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val sherpaOnnxVersion = "1.12.23"
+val sherpaOnnxVersion = "2.0.4"
 val aarFile = layout.projectDirectory.file("libs/sherpa-onnx-$sherpaOnnxVersion.aar").asFile
 
 tasks.register("checkSherpaOnnxAar") {
