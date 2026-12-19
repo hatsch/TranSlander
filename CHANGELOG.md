@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1] - 2026-12-19
+
+### Fixed
+- Model download failed with "File verification failed" on new installs: HuggingFace re-uploaded the Parakeet encoder on 2026-12-14. Downloads now come from a pinned repository revision, so later re-uploads can no longer break them. "Import from folder" accepts every published version of the model files.
+- Floating button could stay hidden after the screen turned on without a lock screen (no screen lock, or within the lock delay) until the next unlock. The lock state is now re-checked instead of relying on the order of system broadcasts.
+
 ## [1.4.0] - 2026-12-19
 
 ### Changed
