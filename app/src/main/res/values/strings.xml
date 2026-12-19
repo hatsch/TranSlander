@@ -43,6 +43,7 @@
     <string name="setting_model">Speech Model</string>
     <string name="setting_model_download">Download Model</string>
     <string name="setting_model_ready">Model Ready</string>
+    <string name="model_last_transcription">Last transcription: %1$.1f s of audio in %2$.2f s</string>
     <string name="setting_model_downloading">Downloading…</string>
     <string name="setting_model_size">~600 MB</string>
     <string name="setting_accessibility">Text Input Permission</string>

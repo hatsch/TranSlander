@@ -361,6 +361,7 @@ fun SettingsScreen(
     val recognizerManager = TranslanderApp.instance.recognizerManager
     val isRecognizerReady by recognizerManager.isReady.collectAsStateWithLifecycle()
     val isRecognizerLoading by recognizerManager.isLoading.collectAsStateWithLifecycle()
+    val lastStats by recognizerManager.lastStats.collectAsStateWithLifecycle()
     val dictionaryManager = TranslanderApp.instance.dictionaryManager
     val dictionaryEnabled by settingsRepository.dictionaryEnabled.collectAsStateWithLifecycle(initialValue = true)
     val replacementRules by dictionaryManager.rules.collectAsStateWithLifecycle()
@@ -472,6 +473,15 @@ fun SettingsScreen(
                             }
                         }
                 )
+
+                lastStats?.let { stats ->
+                    Text(
+                        text = stringResource(R.string.model_last_transcription, stats.audioSeconds, stats.decodeSeconds),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                    )
+                }
 
                 SwitchSettingItem(
                     title = stringResource(R.string.model_auto_load_title),

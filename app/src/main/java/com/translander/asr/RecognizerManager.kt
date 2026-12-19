@@ -1,6 +1,7 @@
 package com.translander.asr
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,12 @@ class RecognizerManager(private val context: Context, private val modelManager: 
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
+
+    /** Audio length and decode time of the last transcription, shown in Settings. */
+    data class TranscriptionStats(val audioSeconds: Float, val decodeSeconds: Float)
+
+    private val _lastStats = MutableStateFlow<TranscriptionStats?>(null)
+    val lastStats: StateFlow<TranscriptionStats?> = _lastStats
 
     /**
      * Initialize the recognizer if model is ready.
@@ -108,7 +115,14 @@ class RecognizerManager(private val context: Context, private val modelManager: 
                     return@withContext null
                 }
 
+                val start = SystemClock.elapsedRealtime()
                 val rawResult = rec.transcribe(audioData)
+                val stats = TranscriptionStats(
+                    audioSeconds = audioData.size / AudioRecorder.SAMPLE_RATE.toFloat(),
+                    decodeSeconds = (SystemClock.elapsedRealtime() - start) / 1000f
+                )
+                _lastStats.value = stats
+                Log.i(TAG, "Decoded %.1f s audio in %.2f s".format(stats.audioSeconds, stats.decodeSeconds))
 
                 // Apply dictionary replacements if enabled
                 if (rawResult != null) {

@@ -8,8 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- **sherpa-onnx 1.12.23 → 2.0.4**, still on ONNX Runtime 1.17.1. 2.0.4's default runtime (1.28.2) decoded Parakeet about 65% slower in a benchmark, so the build pins the runtime the app already used. Includes the TDT `modified_beam_search` fix (needed for the planned hotwords feature). All four reference recordings (de, en, es, fr) transcribe correctly in the app; release APK grows from 22.6 MB to 25.3 MB.
+- **sherpa-onnx 1.12.23 → 2.0.4, ONNX Runtime 1.17.1 → 1.32.0** (newest maintained runtime; 1.17.1 has had no patches since 2024). Transcripts are identical across runtimes. On an x86_64 host, 1.32.0 is as fast as 1.17.1 with 4+ threads; 1.28.2 (2.0.4's default) was ~50% slower, so the build pins 1.32.0. ARM speed still to be measured on a phone. Model loading is faster; peak memory on long audio is lower (160 s: 2.8 GB vs 3.7 GB). The runtime zip is checksum-verified. Release APK grows from 22.6 MB to 36.5 MB (native libs are stored uncompressed).
+- Settings shows the last transcription's audio length and decode time, to compare speed on a real device.
 - `build-sherpa-onnx-aar.sh` refuses a cached `sherpa-onnx-src` checkout of another version instead of silently building old sources.
+
+### Fixed
+- **Better accuracy for shared/opened audio files**: they were resampled to 16 kHz by linear interpolation without a low-pass filter, which aliased high frequencies into the speech band (Spanish "qué" became "que", "tú" became "King"). Now band-limited resampling, the same method sherpa-onnx uses.
+- Audio files whose codec output differs from the container header (HE-AAC decodes to twice the sample rate) were transcribed at the wrong speed.
+- Reproducible native build (F-Droid): no absolute paths or build ID in `libsherpa-onnx-jni.so`.
 
 ## [1.4.1] - 2026-12-19
 
