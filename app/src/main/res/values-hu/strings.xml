@@ -57,6 +57,7 @@
     <string name="model_downloaded">Letöltve — koppintson a Betöltés gombra az aktiváláshoz</string>
     <string name="model_load">Betöltés</string>
     <string name="model_unload">Eltávolítás</string>
+    <string name="model_last_transcription">Utolsó átírás: %1$.1f s hang %2$.2f s alatt</string>
     <string name="model_auto_load_title">Automatikus betöltés indításkor</string>
     <string name="model_auto_load_on">A modell az alkalmazás indításakor betöltődik</string>
     <string name="model_auto_load_off">Modell kézi betöltése</string>

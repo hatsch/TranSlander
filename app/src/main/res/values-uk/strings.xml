@@ -49,6 +49,7 @@
     <string name="model_downloaded">Завантажено — натисніть Завантажити для активації</string>
     <string name="model_load">Завантажити</string>
     <string name="model_unload">Вивантажити</string>
+    <string name="model_last_transcription">Остання транскрипція: %1$.1f с аудіо за %2$.2f с</string>
     <string name="model_auto_load_title">Автозавантаження при запуску</string>
     <string name="model_auto_load_on">Модель завантажується при запуску застосунку</string>
     <string name="model_auto_load_off">Завантажувати модель вручну</string>

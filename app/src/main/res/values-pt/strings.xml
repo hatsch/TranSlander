@@ -49,6 +49,7 @@
     <string name="model_downloaded">Transferido — toque em Carregar para ativar</string>
     <string name="model_load">Carregar</string>
     <string name="model_unload">Descarregar</string>
+    <string name="model_last_transcription">Última transcrição: %1$.1f s de áudio em %2$.2f s</string>
     <string name="model_auto_load_title">Carregar automaticamente ao iniciar</string>
     <string name="model_auto_load_on">O modelo carrega quando a aplicação inicia</string>
     <string name="model_auto_load_off">Carregar modelo manualmente</string>

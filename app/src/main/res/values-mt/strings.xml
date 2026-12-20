@@ -49,6 +49,7 @@
     <string name="model_downloaded">Imniżżel — tektek Għabbi biex tattiva</string>
     <string name="model_load">Għabbi</string>
     <string name="model_unload">Neħħi</string>
+    <string name="model_last_transcription">L-aħħar traskrizzjoni: %1$.1f s awdjo f\' %2$.2f s</string>
     <string name="model_auto_load_title">Għabbi awtomatikament meta jibda</string>
     <string name="model_auto_load_on">Il-mudell jitgħabba meta tibda l-app</string>
     <string name="model_auto_load_off">Għabbi l-mudell manwalment</string>

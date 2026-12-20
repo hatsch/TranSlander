@@ -57,6 +57,7 @@
     <string name="model_downloaded">Descargado — toca Cargar para activar</string>
     <string name="model_load">Cargar</string>
     <string name="model_unload">Descargar</string>
+    <string name="model_last_transcription">Última transcripción: %1$.1f s de audio en %2$.2f s</string>
     <string name="model_auto_load_title">Cargar automáticamente al iniciar</string>
     <string name="model_auto_load_on">El modelo se carga al iniciar la app</string>
     <string name="model_auto_load_off">Cargar modelo manualmente</string>

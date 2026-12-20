@@ -57,6 +57,7 @@
     <string name="model_downloaded">Изтеглен — докоснете Зареди за активиране</string>
     <string name="model_load">Зареди</string>
     <string name="model_unload">Освободи</string>
+    <string name="model_last_transcription">Последна транскрипция: %1$.1f s аудио за %2$.2f s</string>
     <string name="model_auto_load_title">Автоматично зареждане при стартиране</string>
     <string name="model_auto_load_on">Моделът се зарежда при стартиране на приложението</string>
     <string name="model_auto_load_off">Ръчно зареждане на модела</string>

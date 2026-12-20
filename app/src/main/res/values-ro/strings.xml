@@ -49,6 +49,7 @@
     <string name="model_downloaded">Descărcat — atinge Încarcă pentru a activa</string>
     <string name="model_load">Încarcă</string>
     <string name="model_unload">Descarcă</string>
+    <string name="model_last_transcription">Ultima transcriere: %1$.1f s de audio în %2$.2f s</string>
     <string name="model_auto_load_title">Încărcare automată la pornire</string>
     <string name="model_auto_load_on">Modelul se încarcă la pornirea aplicației</string>
     <string name="model_auto_load_off">Încarcă modelul manual</string>

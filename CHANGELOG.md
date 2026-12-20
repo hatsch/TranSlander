@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-20
+
 ### Changed
 - **sherpa-onnx 1.12.23 → 2.0.4, ONNX Runtime 1.17.1 → 1.32.0** (newest maintained runtime; 1.17.1 has had no patches since 2024). Transcripts are identical across runtimes. On an x86_64 host, 1.32.0 is as fast as 1.17.1 with 4+ threads; 1.28.2 (2.0.4's default) was ~50% slower, so the build pins 1.32.0. ARM speed still to be measured on a phone. Model loading is faster; peak memory on long audio is lower (160 s: 2.8 GB vs 3.7 GB). The runtime zip is checksum-verified. Release APK grows from 22.6 MB to 36.5 MB (native libs are stored uncompressed).
 - Settings shows the last transcription's audio length and decode time, to compare speed on a real device.

@@ -57,6 +57,7 @@
     <string name="model_downloaded">Téléchargé — touche Charger pour activer</string>
     <string name="model_load">Charger</string>
     <string name="model_unload">Décharger</string>
+    <string name="model_last_transcription">Dernière transcription : %1$.1f s d\'audio en %2$.2f s</string>
     <string name="model_auto_load_title">Chargement automatique au démarrage</string>
     <string name="model_auto_load_on">Le modèle se charge au démarrage</string>
     <string name="model_auto_load_off">Charger le modèle manuellement</string>

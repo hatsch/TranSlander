@@ -57,6 +57,7 @@
     <string name="model_downloaded">Preuzeto — dodirnite Učitaj za aktivaciju</string>
     <string name="model_load">Učitaj</string>
     <string name="model_unload">Oslobodi</string>
+    <string name="model_last_transcription">Zadnja transkripcija: %1$.1f s zvuka za %2$.2f s</string>
     <string name="model_auto_load_title">Automatsko učitavanje pri pokretanju</string>
     <string name="model_auto_load_on">Model se učitava pri pokretanju aplikacije</string>
     <string name="model_auto_load_off">Ručno učitavanje modela</string>

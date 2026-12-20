@@ -49,6 +49,7 @@
     <string name="model_downloaded">Nedladdad — tryck Ladda för att aktivera</string>
     <string name="model_load">Ladda</string>
     <string name="model_unload">Avlasta</string>
+    <string name="model_last_transcription">Senaste transkribering: %1$.1f s ljud på %2$.2f s</string>
     <string name="model_auto_load_title">Ladda automatiskt vid start</string>
     <string name="model_auto_load_on">Modellen laddas när appen startar</string>
     <string name="model_auto_load_off">Ladda modellen manuellt</string>

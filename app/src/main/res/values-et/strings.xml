@@ -49,6 +49,7 @@
     <string name="model_downloaded">Alla laaditud — puuduta Laadi aktiveerimiseks</string>
     <string name="model_load">Laadi</string>
     <string name="model_unload">Eemalda mälust</string>
+    <string name="model_last_transcription">Viimane transkriptsioon: %1$.1f s heli %2$.2f s-ga</string>
     <string name="model_auto_load_title">Automaatne laadimine käivitumisel</string>
     <string name="model_auto_load_on">Mudel laetakse rakenduse käivitumisel</string>
     <string name="model_auto_load_off">Laadi mudel käsitsi</string>

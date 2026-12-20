@@ -57,6 +57,7 @@
     <string name="model_downloaded">Scaricato — tocca Carica per attivare</string>
     <string name="model_load">Carica</string>
     <string name="model_unload">Scarica</string>
+    <string name="model_last_transcription">Ultima trascrizione: %1$.1f s di audio in %2$.2f s</string>
     <string name="model_auto_load_title">Caricamento automatico all\'avvio</string>
     <string name="model_auto_load_on">Il modello si carica all\'avvio</string>
     <string name="model_auto_load_off">Carica il modello manualmente</string>

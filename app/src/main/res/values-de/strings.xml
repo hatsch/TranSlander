@@ -57,6 +57,7 @@
     <string name="model_downloaded">Heruntergeladen — zum Aktivieren auf Laden tippen</string>
     <string name="model_load">Laden</string>
     <string name="model_unload">Entladen</string>
+    <string name="model_last_transcription">Letzte Transkription: %1$.1f s Audio in %2$.2f s</string>
     <string name="model_auto_load_title">Automatisch beim Start laden</string>
     <string name="model_auto_load_on">Modell wird beim Start geladen</string>
     <string name="model_auto_load_off">Modell manuell laden</string>

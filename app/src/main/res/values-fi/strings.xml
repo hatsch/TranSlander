@@ -49,6 +49,7 @@
     <string name="model_downloaded">Ladattu — napauta Lataa aktivoidaksesi</string>
     <string name="model_load">Lataa</string>
     <string name="model_unload">Vapauta</string>
+    <string name="model_last_transcription">Viimeisin litterointi: %1$.1f s ääntä %2$.2f sekunnissa</string>
     <string name="model_auto_load_title">Lataa automaattisesti käynnistyksessä</string>
     <string name="model_auto_load_on">Malli ladataan sovelluksen käynnistyessä</string>
     <string name="model_auto_load_off">Lataa malli manuaalisesti</string>

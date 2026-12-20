@@ -49,6 +49,7 @@
     <string name="model_downloaded">Gedownload — tik op Laden om te activeren</string>
     <string name="model_load">Laden</string>
     <string name="model_unload">Ontladen</string>
+    <string name="model_last_transcription">Laatste transcriptie: %1$.1f s audio in %2$.2f s</string>
     <string name="model_auto_load_title">Automatisch laden bij opstarten</string>
     <string name="model_auto_load_on">Model wordt geladen wanneer de app start</string>
     <string name="model_auto_load_off">Model handmatig laden</string>

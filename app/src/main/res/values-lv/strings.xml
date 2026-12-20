@@ -49,6 +49,7 @@
     <string name="model_downloaded">Lejupielādēts — pieskarieties Ielādēt, lai aktivizētu</string>
     <string name="model_load">Ielādēt</string>
     <string name="model_unload">Izlādēt</string>
+    <string name="model_last_transcription">Pēdējā transkripcija: %1$.1f s audio %2$.2f s laikā</string>
     <string name="model_auto_load_title">Automātiska ielāde startēšanas laikā</string>
     <string name="model_auto_load_on">Modelis tiek ielādēts, startējot lietotni</string>
     <string name="model_auto_load_off">Ielādēt modeli manuāli</string>

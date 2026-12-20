@@ -57,6 +57,7 @@
     <string name="model_downloaded">Stiahnuté — klepnite na Načítať pre aktiváciu</string>
     <string name="model_load">Načítať</string>
     <string name="model_unload">Uvoľniť</string>
+    <string name="model_last_transcription">Posledný prepis: %1$.1f s zvuku za %2$.2f s</string>
     <string name="model_auto_load_title">Automatické načítanie pri spustení</string>
     <string name="model_auto_load_on">Model sa načíta pri spustení aplikácie</string>
     <string name="model_auto_load_off">Načítať model ručne</string>

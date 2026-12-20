@@ -1,0 +1,4 @@
+• Better accuracy for shared voice messages and audio files (improved resampling to 16 kHz)
+• Fix HE-AAC audio files being transcribed at the wrong speed
+• Speech engine updated: sherpa-onnx 2.0.4 with ONNX Runtime 1.32.0
+• Settings shows how long the last transcription took

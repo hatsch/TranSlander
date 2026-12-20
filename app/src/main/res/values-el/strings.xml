@@ -49,6 +49,7 @@
     <string name="model_downloaded">Λήφθηκε — πατήστε Φόρτωση για ενεργοποίηση</string>
     <string name="model_load">Φόρτωση</string>
     <string name="model_unload">Αποφόρτωση</string>
+    <string name="model_last_transcription">Τελευταία μεταγραφή: %1$.1f s ήχου σε %2$.2f s</string>
     <string name="model_auto_load_title">Αυτόματη φόρτωση κατά την εκκίνηση</string>
     <string name="model_auto_load_on">Το μοντέλο φορτώνεται κατά την εκκίνηση της εφαρμογής</string>
     <string name="model_auto_load_off">Χειροκίνητη φόρτωση μοντέλου</string>

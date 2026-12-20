@@ -57,6 +57,7 @@
     <string name="model_downloaded">Staženo — klepněte na Načíst pro aktivaci</string>
     <string name="model_load">Načíst</string>
     <string name="model_unload">Uvolnit</string>
+    <string name="model_last_transcription">Poslední přepis: %1$.1f s zvuku za %2$.2f s</string>
     <string name="model_auto_load_title">Automatické načtení při spuštění</string>
     <string name="model_auto_load_on">Model se načte při spuštění aplikace</string>
     <string name="model_auto_load_off">Načíst model ručně</string>
